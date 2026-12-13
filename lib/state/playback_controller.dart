@@ -120,6 +120,9 @@ class MediaKitPlaybackController extends PlaybackController {
 
   int _retry = 0;
   int _generation = 0;
+
+  /// `_player.open` tamamlanan nesil; eski yayının konum olayları yok sayılır.
+  int _openGeneration = -1;
   int _autoSkips = 0;
   Timer? _retryTimer;
   Timer? _watchdog;
@@ -213,6 +216,8 @@ class MediaKitPlaybackController extends PlaybackController {
       // Kullanıcı bu arada oynatıcıyı kapatmış ya da kanal değiştirmiş olabilir.
       if (generation != _generation) return;
       await _player.open(_mediaFor(channel), play: autoplay);
+      if (generation != _generation) return;
+      _openGeneration = generation;
     } catch (_) {
       if (generation != _generation) return;
       _fail('Yayın açılamadı. Kaynak şu anda yanıt vermiyor olabilir.');
@@ -261,7 +266,11 @@ class MediaKitPlaybackController extends PlaybackController {
 
   void _onPosition(Duration position) {
     if (position <= Duration.zero) return;
-    if (_current == null || _status == PlaybackStatus.playing) return;
+    if (_current == null) return;
+    // Yalnızca bu nesilin medyası açıldıktan sonraki konumlar sayılır; aksi
+    // hâlde önceki kanalın olayları yeni kanalı "oynuyor" gösterebilir.
+    if (_generation != _openGeneration) return;
+    if (_status != PlaybackStatus.loading) return;
     _watchdog?.cancel();
     _autoNextTimer?.cancel();
     _status = PlaybackStatus.playing;

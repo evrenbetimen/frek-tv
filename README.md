@@ -20,13 +20,13 @@ Frek TV, [iptv-org](https://github.com/iptv-org/iptv) açık yayın listesini (1
 ya da kendi M3U listenizi sinematik bir arayüzle izlemenizi sağlar. 2.0 sürümüyle birlikte
 uygulama Electron'dan **native Flutter**'a taşındı: arayüz Flutter, oynatma `media_kit` (libmpv)
 üzerinde çalışır. HLS (`m3u8`) ve doğrudan MP4/WebM yayınlar desteklenir; harici bir tarayıcı
-bileşeni ya da ayrı bir yayın motoru kurulumu gerekmez.
+bileşeni gerekmez, oynatma motoru macOS ve Windows paketleriyle birlikte gelir (Linux'ta
+sistemdeki libmpv kullanılır, bkz. [Linux'ta libmpv](#linuxta-libmpv)).
 
 ## İndir
 
 **Yayındaki sürüm v2.0.1'dir.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
-sayfasından indirin (dosya adları `v2.0.1` etiketiyle yayınlanır; etiket yayınlanana kadar
-sayfada v2.0.0 paketleri görünür):
+sayfasından indirin:
 
 | Platform | Dosya | Not |
 | --- | --- | --- |
@@ -38,8 +38,7 @@ sayfada v2.0.0 paketleri görünür):
 > **İmza hakkında:** Paketler Apple/Microsoft geliştirici sertifikasıyla imzalı değildir.
 > **macOS**'ta ilk açılışta uygulamaya sağ tıklayıp *Aç* deyin ya da
 > *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç* ile izin verin.
-> “Hasarlı” uyarısı görürseniz Terminal'de `xattr -cr "/Applications/frek-tv.app"` çalıştırın
-> (v2.0.0 paketlerinde uygulama hâlâ `Frek TV.app` adıyla kurulur).
+> “Hasarlı” uyarısı görürseniz Terminal'de `xattr -cr "/Applications/frek-tv.app"` çalıştırın.
 > **Windows**'ta SmartScreen uyarısında *Ek bilgi → Yine de çalıştır* seçeneğini kullanın.
 
 ## Özellikler

@@ -64,6 +64,9 @@ jobs:
           FLUTTER_XCODE_ONLY_ACTIVE_ARCH: 'NO'
         run: flutter build macos --release
 
+      # Barındırılan runner'da `hdiutil create` ara sıra "Resource busy" ile
+      # düşüyor (v2.0.1 yayını tek işi yeniden çalıştırarak kurtarıldı). Yarım
+      # kalan imajı silip kısa bir beklemeyle en fazla 3 kez deniyoruz.
       - name: macOS paketle
         if: matrix.platform == 'macos'
         shell: bash
@@ -71,9 +74,19 @@ jobs:
           VERSION="${{ steps.version.outputs.value }}"
           if [ "$(uname -m)" = "arm64" ]; then SUFFIX=arm64; else SUFFIX=x64; fi
           mkdir -p dist
-          hdiutil create -volname "Frek TV" \
-            -srcfolder "build/macos/Build/Products/Release/frek-tv.app" \
-            -ov -format UDZO "dist/Frek-TV-${VERSION}-${SUFFIX}.dmg"
+          DMG="dist/Frek-TV-${VERSION}-${SUFFIX}.dmg"
+          for attempt in 1 2 3; do
+            rm -f dist/*.dmg dist/*.temp.dmg
+            if hdiutil create -volname "Frek TV" \
+              -srcfolder "build/macos/Build/Products/Release/frek-tv.app" \
+              -ov -format UDZO "$DMG"; then
+              exit 0
+            fi
+            echo "::warning::hdiutil create ${attempt}. denemede düştü; yeniden denenecek."
+            sleep $((attempt * 5))
+          done
+          echo "::error::$DMG oluşturulamadı (3 deneme)."
+          exit 1
 
       # ---------------------------------------------------------------- Windows
       - name: Windows derle

@@ -230,6 +230,65 @@ void main() {
     state.dispose();
   });
 
+  test('sessize alma doğru durumu kaydeder', () async {
+    final state = buildState();
+    await state.bootstrap();
+    await state.toggleMute();
+    expect(player.muted, isTrue);
+    expect(state.settings.muted, isTrue);
+
+    await state.toggleMute();
+    expect(player.muted, isFalse);
+    expect(state.settings.muted, isFalse);
+
+    await Future<void>.delayed(const Duration(milliseconds: 750));
+    final stored = await SettingsRepository(store).loadSettings();
+    expect(stored.muted, isFalse);
+    state.dispose();
+  });
+
+  test('ülke filtresi aramayı ve modu korur', () async {
+    final state = buildState();
+    await state.bootstrap();
+    state.setSearch('trt');
+    expect(state.filtered, hasLength(1));
+
+    state.setCountry('tr');
+    expect(state.query.search, 'trt');
+    expect(state.query.country, 'tr');
+    expect(state.filtered.map((c) => c.name), ['TRT 1']);
+
+    state.setCountry('');
+    expect(state.filtered.map((c) => c.name), ['TRT 1']);
+    state.dispose();
+  });
+
+  test('son izlenen boşken açılan kanal listeyi tazeler', () async {
+    final state = buildState();
+    await state.bootstrap();
+    state.openLibrary(mode: LibraryMode.recent);
+    expect(state.filtered, isEmpty);
+
+    await state.playChannel(state.channels.first);
+    expect(state.filtered, hasLength(1));
+    expect(state.filtered.first.name, state.channels.first.name);
+    state.dispose();
+  });
+
+  test('metin alanı odağı kısayolları bloke eder', () async {
+    final state = buildState();
+    await state.bootstrap();
+    expect(state.isEditing, isFalse);
+    state.beginEditing();
+    expect(state.isEditing, isTrue);
+    state.beginEditing();
+    state.endEditing();
+    expect(state.isEditing, isTrue);
+    state.endEditing();
+    expect(state.isEditing, isFalse);
+    state.dispose();
+  });
+
   test('sayfalama 60 kanalla sınırlı başlar', () async {
     final state = buildState();
     await state.bootstrap();

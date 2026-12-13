@@ -62,6 +62,8 @@ class AppState extends ChangeNotifier {
 
   final FocusNode searchFocus = FocusNode(debugLabel: 'frek-tv-search');
 
+  int _editingFields = 0;
+
   AppSettings settings = AppSettings.defaults;
 
   List<Channel> _channels = const [];
@@ -119,6 +121,20 @@ class AppState extends ChangeNotifier {
   String get searchDraft => _searchDraft;
 
   bool get compactWindow => _compactWindow;
+
+  /// Bir metin alanı odaktayken tek tuşlu oynatıcı kısayolları devre dışı kalır.
+  bool get isEditing => _editingFields > 0;
+
+  void beginEditing() {
+    _editingFields++;
+    _notify();
+  }
+
+  void endEditing() {
+    if (_editingFields == 0) return;
+    _editingFields--;
+    _notify();
+  }
 
   bool get fullscreen => _fullscreen;
 
@@ -401,7 +417,17 @@ class AppState extends ChangeNotifier {
 
   void selectCategory(String key) => openLibrary(category: key);
 
+  /// Ana sayfadan gelen "o ülkenin kanalları" gezinmesi.
   void selectCountry(String code) => openLibrary(country: code);
+
+  /// Kütüphanedeki ülke filtresi: mod, arama ve diğer filtreler korunur.
+  void setCountry(String code) {
+    _query = _query.copyWith(country: code, mode: _query.mode);
+    _visibleCount = 60;
+    _invalidate();
+    _syncPlayerPlaylist();
+    _notify();
+  }
 
   void setQuality(QualityBand band) {
     _query = _query.copyWith(quality: band);
@@ -493,6 +519,7 @@ class AppState extends ChangeNotifier {
     keys.insert(0, channel.key);
     _recentKeys = keys.take(30).toList();
     unawaited(settingsRepository.saveRecent(_recentKeys));
+    _invalidate();
     _syncPlayerPlaylist();
     _notify();
   }
@@ -593,12 +620,13 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  void toggleMute() {
-    unawaited(player.toggleMute());
+  Future<void> toggleMute() async {
+    await player.toggleMute();
     if (settings.rememberVolume) {
-      settings = settings.copyWith(muted: !player.muted);
+      settings = settings.copyWith(muted: player.muted, volume: player.volume);
       _scheduleVolumeSave();
     }
+    _notify();
   }
 
   Future<void> changeVolume(double delta) async {

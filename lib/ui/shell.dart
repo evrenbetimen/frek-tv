@@ -57,16 +57,6 @@ class _ShellState extends State<Shell> {
     final state = context.watch<AppState>();
     final listenable = Listenable.merge([state, state.player]);
 
-    if (state.compactWindow) {
-      return Scaffold(
-        backgroundColor: Tv.bg,
-        body: ListenableBuilder(
-          listenable: listenable,
-          builder: (context, _) => CompactPlayer(player: state.player, state: state),
-        ),
-      );
-    }
-
     return CallbackShortcuts(
       bindings: _shortcuts(state),
       child: Focus(
@@ -76,6 +66,9 @@ class _ShellState extends State<Shell> {
           body: ListenableBuilder(
             listenable: listenable,
             builder: (context, _) {
+              if (state.compactWindow) {
+                return CompactPlayer(player: state.player, state: state);
+              }
               return Stack(
                 children: [
                   AuroraBackground(motion: state.settings.motion),
@@ -126,38 +119,48 @@ class _ShellState extends State<Shell> {
 
   Map<ShortcutActivator, VoidCallback> _shortcuts(AppState state) {
     final player = state.player;
+
+    /// Metin alanında yazarken tek tuşlu kısayollar metin girişini yemesin.
+    void guarded(VoidCallback action) {
+      if (state.isEditing) return;
+      action();
+    }
+
     return {
       const SingleActivator(LogicalKeyboardKey.keyK, meta: true): state.focusSearch,
       const SingleActivator(LogicalKeyboardKey.keyK, control: true): state.focusSearch,
       const SingleActivator(LogicalKeyboardKey.space): () {
+        if (state.isEditing) return;
         if (player.current != null) {
           player.togglePlay();
         } else {
           state.randomChannel();
         }
       },
-      const SingleActivator(LogicalKeyboardKey.keyF): () async {
+      const SingleActivator(LogicalKeyboardKey.keyF): () => guarded(() async {
         if (player.mode != PlayerMode.theater) player.setMode(PlayerMode.theater);
         await state.toggleFullscreen();
-      },
-      const SingleActivator(LogicalKeyboardKey.keyM): state.toggleMute,
-      const SingleActivator(LogicalKeyboardKey.keyR): player.reload,
-      const SingleActivator(LogicalKeyboardKey.arrowUp): () async {
+      }),
+      const SingleActivator(LogicalKeyboardKey.keyM): () => guarded(state.toggleMute),
+      const SingleActivator(LogicalKeyboardKey.keyR): () => guarded(player.reload),
+      const SingleActivator(LogicalKeyboardKey.arrowUp): () => guarded(() async {
         if (player.current != null) {
           await player.previous();
         } else {
           await state.playFirst();
         }
-      },
-      const SingleActivator(LogicalKeyboardKey.arrowDown): () async {
+      }),
+      const SingleActivator(LogicalKeyboardKey.arrowDown): () => guarded(() async {
         if (player.current != null) {
           await player.next();
         } else {
           await state.playFirst();
         }
-      },
-      const SingleActivator(LogicalKeyboardKey.arrowLeft): () => state.changeVolume(-0.05),
-      const SingleActivator(LogicalKeyboardKey.arrowRight): () => state.changeVolume(0.05),
+      }),
+      const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+          guarded(() => state.changeVolume(-0.05)),
+      const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+          guarded(() => state.changeVolume(0.05)),
       const SingleActivator(LogicalKeyboardKey.escape): () => _escape(state),
     };
   }
@@ -643,13 +646,23 @@ class _SearchField extends StatefulWidget {
 
 class _SearchFieldState extends State<_SearchField> {
   late final TextEditingController _controller;
-  final FocusNode _focus = FocusNode(debugLabel: 'search');
+  FocusNode get _focus => widget.state.searchFocus;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.state.searchDraft);
     _controller.addListener(_sync);
+    _focus.addListener(_onFocusChange);
+  }
+
+  void _onFocusChange() {
+    if (_focus.hasFocus) {
+      widget.state.beginEditing();
+    } else {
+      widget.state.endEditing();
+    }
+    setState(() {});
   }
 
   void _sync() {
@@ -673,7 +686,7 @@ class _SearchFieldState extends State<_SearchField> {
   void dispose() {
     _controller.removeListener(_sync);
     _controller.dispose();
-    _focus.dispose();
+    _focus.removeListener(_onFocusChange);
     super.dispose();
   }
 

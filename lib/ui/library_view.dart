@@ -176,7 +176,7 @@ class _FilterBar extends StatelessWidget {
                 ),
               ),
           ],
-          onChanged: (value) => state.selectCountry(value ?? ''),
+          onChanged: (value) => state.setCountry(value ?? ''),
         ),
         const SizedBox(width: 10),
         _Dropdown<QualityBand>(

@@ -24,20 +24,22 @@ bileşeni ya da ayrı bir yayın motoru kurulumu gerekmez.
 
 ## İndir
 
-**Yayındaki sürüm v2.0.0'dır.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
-sayfasından indirin:
+**Yayındaki sürüm v2.0.1'dir.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
+sayfasından indirin (dosya adları `v2.0.1` etiketiyle yayınlanır; etiket yayınlanana kadar
+sayfada v2.0.0 paketleri görünür):
 
 | Platform | Dosya | Not |
 | --- | --- | --- |
-| macOS (Apple Silicon) | `Frek-TV-2.0.0-arm64.dmg` | M1/M2/M3/M4 |
-| macOS (Intel) | `Frek-TV-2.0.0-x64.dmg` | x64 |
-| Windows 10/11 | `Frek-TV-setup-2.0.0.exe` | Kurulum sihirbazı, Türkçe kısayollar |
-| Linux | `Frek-TV-2.0.0-x86_64.AppImage` | `chmod +x` ile çalıştırın; oynatma için `libmpv` gerekir (aşağıya bakın) |
+| macOS (Apple Silicon) | `Frek-TV-2.0.1-arm64.dmg` | M1/M2/M3/M4 |
+| macOS (Intel) | `Frek-TV-2.0.1-x64.dmg` | x64 |
+| Windows 10/11 | `Frek-TV-setup-2.0.1.exe` | Kurulum sihirbazı, Türkçe kısayollar |
+| Linux | `Frek-TV-2.0.1-x86_64.AppImage` | `chmod +x` ile çalıştırın; libmpv'yi çalışma anında arar (aşağıya bakın) |
 
 > **İmza hakkında:** Paketler Apple/Microsoft geliştirici sertifikasıyla imzalı değildir.
 > **macOS**'ta ilk açılışta uygulamaya sağ tıklayıp *Aç* deyin ya da
 > *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç* ile izin verin.
-> “Hasarlı” uyarısı görürseniz Terminal'de `xattr -cr "/Applications/Frek TV.app"` çalıştırın.
+> “Hasarlı” uyarısı görürseniz Terminal'de `xattr -cr "/Applications/frek-tv.app"` çalıştırın
+> (v2.0.0 paketlerinde uygulama hâlâ `Frek TV.app` adıyla kurulur).
 > **Windows**'ta SmartScreen uyarısında *Ek bilgi → Yine de çalıştır* seçeneğini kullanın.
 
 ## Özellikler
@@ -165,14 +167,27 @@ gömmek dağıtımı GPL'e sokar. Yalnızca `--enable-lgpl` ile derlenmiş bir l
 böyle bir yapıyı sıfırdan derlemek (LGPL ffmpeg, libass ve bağımlılık zinciri) bu sürümün
 kapsamı dışında bırakıldı.
 
-Bunun yerine uygulama libmpv'yi **çalışma anında** arar (`libmpv.so.2`, `libmpv.so.1`,
-`libmpv.so`). Bulamazsa çökmez: oynatıcıyı hiç başlatmaz, hangi komutla kurulacağını
-söyleyen bir ileti gösterir ve kanal listesi, arama, favoriler ve ayarlar çalışmaya devam eder.
+Bunun yerine uygulama libmpv'yi **çalışma anında** arar; Linux plugin'i kütüphaneye sabit
+bağlı değildir, bu yüzden libmpv'nin sürümü ya da kurulu olmaması uygulamanın açılmasını
+engellemez. Arama sırası:
 
-- Kütüphane alışılmadık bir yerdeyse: `FREK_TV_LIBMPV=/yol/libmpv.so.2 ./Frek-TV-2.0.0-x86_64.AppImage`
+1. `FREK_TV_LIBMPV` ortam değişkeni (libmpv dosyasının tam yolu)
+2. `libmpv.so.2` — Ubuntu 24.04+ / Debian 13, openSUSE
+3. `libmpv.so.1` — Ubuntu 22.04 ve öncesi
+4. `libmpv.so` — dağıtımın sağladığı jenerik ad
+
+libmpv bulunamazsa çökmez: oynatıcıyı hiç başlatmaz, dağıtımınıza uygun kurulum komutunu
+gösteren Türkçe bir ileti çıkarır ve kanal listesi, arama, favoriler ile ayarlar çalışmaya
+devam eder. İletideki komut `/etc/os-release` okunarak seçilir: Ubuntu/Debian'da
+`sudo apt install libmpv2` (22.04 ve öncesinde `libmpv1`), Fedora'da `sudo dnf install mpv-libs`,
+Arch Linux'ta `sudo pacman -S mpv`, openSUSE'de `sudo zypper install libmpv2`.
+
+Paket adı dağıtımdan dağıtıma değişir (`libmpv2`, `libmpv1`, `mpv-libs`, `mpv`); tek bir paket
+adı şart değil, sıradaki adlardan hangisi varsa o kullanılır.
+
+- Kütüphane alışılmadık bir yerdeyse (örneğin kendi derlediğiniz LGPL libmpv):
+  `FREK_TV_LIBMPV=/yol/libmpv.so.2 ./Frek-TV-2.0.1-x86_64.AppImage`
 - Liste adresini geçici olarak değiştirmek için: `FREK_TV_PLAYLIST_URL=https://ornek/liste.m3u`
-- Varsayılan paket Ubuntu 22.04'te derlendiği için `libmpv.so.1` aranmaz; sıra `.so.2` ile başlar,
-  böylece Ubuntu 24.04 ve sonrasındaki `libmpv2` paketiyle de çalışır.
 
 Her PR'da `smoke-linux` iş akışı paketi temiz bir `ubuntu:24.04` konteynerinde, hem libmpv
 kuruluyken hem de kurulu değilken başlatır ve açılış izlerini doğrular.
@@ -183,8 +198,8 @@ kuruluyken hem de kurulu değilken başlatır ve açılış izlerini doğrular.
 | --- | --- |
 | “Yayın listesi alınamadı” | İnternet bağlantınızı kontrol edin. Aynı adres daha önce indirildiyse önbellekten açılır. |
 | Kanal açılmıyor | Pek çok açık yayın coğrafi olarak kısıtlıdır veya geçici olarak kapalıdır. `R` ile yeniden deneyin ya da `↓` ile sıradaki kanala geçin. |
-| macOS “hasarlı” uyarısı | `xattr -cr "/Applications/Frek TV.app"` çalıştırın, ardından sağ tıklayıp *Aç* deyin. |
-| Linux'ta “libmpv bulunamadı” iletisi | Uygulama açılır ve oynatıcı kapalı kalır; iletideki komutla kurun: `sudo apt install libmpv2` (Ubuntu 22.04'te `libmpv1`, Fedora'da `mpv-libs`). |
+| macOS “hasarlı” uyarısı | `xattr -cr "/Applications/frek-tv.app"` çalıştırın, ardından sağ tıklayıp *Aç* deyin. v2.0.0 paketlerinde uygulama `Frek TV.app` adındadır. |
+| Linux'ta “libmpv bulunamadı” iletisi | Uygulama açılır, oynatıcı kapalı kalır; iletide dağıtımınıza uygun komut yazar (`sudo apt install libmpv2`; 22.04 ve öncesinde `libmpv1`, Fedora'da `mpv-libs`, Arch'ta `mpv`, openSUSE'de `libmpv2`). Kütüphane başka bir yerdeyse `FREK_TV_LIBMPV` ile yolunu verin. |
 | Mini pencere açılmıyor | Mini pencere `window_manager` kullanır; Wayland oturumlarında pencere konumu kısıtlı olabilir. |
 | macOS derlemesi `lipo -verify_arch` hatası | Xcode 26/27, Flutter 3.38'in evrensel (arm64 + x86_64) paketlemesiyle uyumsuz. Tek mimari derleyin: `FLUTTER_XCODE_ARCHS=arm64 flutter build macos --release`. |
 

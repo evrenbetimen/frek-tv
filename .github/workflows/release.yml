@@ -40,7 +40,9 @@ jobs:
       - name: Sürüm numarası
         id: version
         shell: bash
-        run: echo "value=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+        run: |
+          VERSION=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Bağımlılıklar
         run: flutter pub get

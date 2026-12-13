@@ -29,6 +29,9 @@ abstract class WindowService {
 
   Future<void> closeWindow();
 
+  /// Oynatıcı kapatıldıktan sonra pencereyi gerçekten sonlandırır.
+  Future<void> destroy();
+
   bool get supportsMiniWindow;
 }
 
@@ -68,6 +71,9 @@ class DesktopWindowService implements WindowService {
       await windowManager.show();
       await windowManager.focus();
     });
+    // Kapanışı biz yönetiyoruz: önce libmpv durdurulur, sonra pencere yok edilir
+    // (oynatma sırasında sert sonlandırma mpv çekirdeğinde çökme yaratıyordu).
+    await windowManager.setPreventClose(true);
   }
 
   @override
@@ -142,6 +148,13 @@ class DesktopWindowService implements WindowService {
     if (!_supported) return;
     await windowManager.close();
   }
+
+  @override
+  Future<void> destroy() async {
+    if (!_supported) return;
+    await windowManager.setPreventClose(false);
+    await windowManager.destroy();
+  }
 }
 
 class NoopWindowService implements WindowService {
@@ -183,4 +196,7 @@ class NoopWindowService implements WindowService {
 
   @override
   Future<void> closeWindow() async {}
+
+  @override
+  Future<void> destroy() async {}
 }

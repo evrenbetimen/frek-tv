@@ -25,8 +25,7 @@ bileşeni ya da ayrı bir yayın motoru kurulumu gerekmez.
 ## İndir
 
 **Yayındaki sürüm v2.0.1'dir.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
-sayfasından indirin (dosya adları `v2.0.1` etiketiyle yayınlanır; etiket yayınlanana kadar
-sayfada v2.0.0 paketleri görünür):
+sayfasından indirin:
 
 | Platform | Dosya | Not |
 | --- | --- | --- |
@@ -38,8 +37,7 @@ sayfada v2.0.0 paketleri görünür):
 > **İmza hakkında:** Paketler Apple/Microsoft geliştirici sertifikasıyla imzalı değildir.
 > **macOS**'ta ilk açılışta uygulamaya sağ tıklayıp *Aç* deyin ya da
 > *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç* ile izin verin.
-> “Hasarlı” uyarısı görürseniz Terminal'de `xattr -cr "/Applications/frek-tv.app"` çalıştırın
-> (v2.0.0 paketlerinde uygulama hâlâ `Frek TV.app` adıyla kurulur).
+> “Hasarlı” uyarısı görürseniz Terminal'de `xattr -cr "/Applications/frek-tv.app"` çalıştırın.
 > **Windows**'ta SmartScreen uyarısında *Ek bilgi → Yine de çalıştır* seçeneğini kullanın.
 
 ## Özellikler

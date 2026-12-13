@@ -2,6 +2,22 @@
 
 Bu dosyadaki her `## [sürüm]` bölümü, aynı sürümün GitHub sürüm notları olarak kullanılır.
 
+## [Yayınlanmadı]
+
+### Düzeltildi
+- **Linux paketi libmpv olmadan da açılıyor.** `media_kit_video` plugin'i libmpv'ye derleme
+  anında bağlıydı ve Ubuntu 22.04'te derlendiği için `libmpv.so.1` istiyordu; libmpv kurulu
+  olmayan sistemde süreç hiç başlamıyor, Ubuntu 24.04'te ise yalnızca `libmpv.so.2` olduğundan
+  `libmpv2` paketi kurulu olsa bile açılmıyordu. Semboller artık çalışma anında çözülüyor.
+- libmpv bulunamazsa oynatıcı başlatılmıyor; dağıtıma uygun kurulum komutunu ve
+  `FREK_TV_LIBMPV` kaçış yolunu gösteren Türkçe bir ileti çıkıyor, kütüphane kullanılmaya
+  devam ediyor.
+
+### Eklendi
+- `smoke-linux` iş akışı: derlenmiş Linux paketi temiz bir `ubuntu:24.04` imajında, libmpv
+  kuruluyken ve kurulu değilken `xvfb` altında başlatılıp açılış izleri doğrulanıyor.
+- Linux paketinin libmpv'ye sabit bağlı olmadığını doğrulayan kontrol ve `linux/smoke.sh`.
+
 ## [2.0.0] - geliştirmede
 
 ### Yeniden markalama

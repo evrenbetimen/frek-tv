@@ -2,23 +2,31 @@
 
 Bu dosyadaki her `## [sürüm]` bölümü, aynı sürümün GitHub sürüm notları olarak kullanılır.
 
-## [Yayınlanmadı]
+## [2.0.1] - 2026-12-13
 
 ### Düzeltildi
-- **Linux paketi libmpv olmadan da açılıyor.** `media_kit_video` plugin'i libmpv'ye derleme
-  anında bağlıydı ve Ubuntu 22.04'te derlendiği için `libmpv.so.1` istiyordu; libmpv kurulu
-  olmayan sistemde süreç hiç başlamıyor, Ubuntu 24.04'te ise yalnızca `libmpv.so.2` olduğundan
-  `libmpv2` paketi kurulu olsa bile açılmıyordu. Semboller artık çalışma anında çözülüyor.
-- libmpv bulunamazsa oynatıcı başlatılmıyor; dağıtıma uygun kurulum komutunu ve
-  `FREK_TV_LIBMPV` kaçış yolunu gösteren Türkçe bir ileti çıkıyor, kütüphane kullanılmaya
-  devam ediyor.
+- **Linux AppImage temiz sistemlerde açılmıyordu.** Paket, derlendiği Ubuntu 22.04'e uygun
+  olarak `libmpv.so.1`'e sabit bağlıydı; libmpv kurulu olmayan sistemlerde ve yalnızca
+  `libmpv.so.2` bulunduran Ubuntu 24.04+'ta süreç `libmpv.so.1: cannot open shared object file`
+  hatasıyla, Dart tarafı hiç başlamadan ölüyordu. Linux plugin'i artık libmpv'ye sabit bağlı
+  değil; kütüphane çalışma anında şu sırayla aranıyor:
+  `FREK_TV_LIBMPV` → `libmpv.so.2` → `libmpv.so.1` → `libmpv.so`.
+- libmpv bulunamadığında uygulama çökmüyor: oynatıcı hiç başlatılmaz, `/etc/os-release`
+  okunarak seçilen dağıtım komutunu (`sudo apt install libmpv2` ya da Ubuntu 22.04 ve
+  öncesinde `libmpv1`, Fedora'da `mpv-libs`, Arch'ta `mpv`, openSUSE'de `libmpv2`) ve
+  `FREK_TV_LIBMPV` kaçış yolunu gösteren Türkçe bir ileti çıkar. Kanal listesi, arama,
+  favoriler ve ayarlar çalışmaya devam eder.
+- Depo 2026-12-13'te `frek-tv` olarak yeniden adlandırıldı; macOS ürün paketi artık
+  `frek-tv.app` (uygulamanın görünen adı "Frek TV" olarak kalıyor). 2.0.0 paketleri hâlâ
+  `Frek TV.app` adıyla gelir.
 
 ### Eklendi
-- `smoke-linux` iş akışı: derlenmiş Linux paketi temiz bir `ubuntu:24.04` imajında, libmpv
-  kuruluyken ve kurulu değilken `xvfb` altında başlatılıp açılış izleri doğrulanıyor.
-- Linux paketinin libmpv'ye sabit bağlı olmadığını doğrulayan kontrol ve `linux/smoke.sh`.
+- **PR dumanı testleri:** derlenmiş Linux paketi temiz bir `ubuntu:24.04` konteynerinde,
+  libmpv kuruluyken ve kurulu değilken `xvfb-run` altında başlatılıp açılış izleri doğrulanıyor
+  (`smoke-linux` iş akışı); paketin libmpv'ye sabit bağlı olmadığı da `readelf` ile kontrol
+  ediliyor (`linux/smoke.sh`).
 
-## [2.0.0] - geliştirmede
+## [2.0.0] - 2026-12-13
 
 ### Yeniden markalama
 - Uygulamanın adı **Frek TV** oldu (depo 2026-12-13'te `frek-tv` olarak yeniden

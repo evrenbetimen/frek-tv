@@ -24,7 +24,7 @@ class SettingsView extends StatefulWidget {
 class _SettingsViewState extends State<SettingsView> {
   late final TextEditingController _url;
   final FocusNode _urlFocus = FocusNode(debugLabel: 'frek-tv-url');
-  String _version = '2.0.0';
+  String _version = '2.0.1';
   String? _cacheHint;
 
   @override

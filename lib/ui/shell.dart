@@ -31,13 +31,14 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WindowListener {
   Timer? _clock;
   DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
+    windowManager.addListener(this);
     _now = widget.clock?.call() ?? DateTime.now();
     if (widget.clock == null) {
       _clock = Timer.periodic(const Duration(seconds: 10), (_) {
@@ -48,8 +49,28 @@ class _ShellState extends State<Shell> {
 
   @override
   void dispose() {
+    windowManager.removeListener(this);
     _clock?.cancel();
     super.dispose();
+  }
+
+  /// Pencere kapanırken oynatıcıyı düzgünce durdur; libmpv sonlandırması
+  /// tamamlanmadan süreç kapatılırsa çökme görülüyordu.
+  @override
+  void onWindowClose() async {
+    final state = readState();
+    await state?.player
+        .close()
+        .timeout(const Duration(seconds: 2), onTimeout: () {});
+    await state?.windows.destroy();
+  }
+
+  AppState? readState() {
+    try {
+      return context.read<AppState>();
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

@@ -8,15 +8,21 @@
 //
 // Bu dosya plugin'in kullandığı yedi sembolü tanımlar ve gerçek kütüphaneyi ilk
 // çağrıda yükler; `FREK_TV_LIBMPV` ile açık bir yol verilebilir. libmpv yoksa
-// çağrılar MPV_ERROR_UNINITIALIZED döner — uygulama bu durumda oynatıcıyı hiç
-// kurmadığı için bu fonksiyonlar zaten çağrılmaz.
+// çağrılar MPV_ERROR_UNINITIALIZED (-20) döner — uygulama bu durumda oynatıcıyı
+// hiç kurmadığı için bu fonksiyonlar zaten çağrılmaz.
+//
+// mpv başlıkları bilinçli olarak dahil edilmiyor: sürümler arasında imza
+// değişiyor (0.37'de mpv_render_context_render `void` yerine `int` döndü) ve
+// başlıkla çakışan tanım derlemeyi düşürüyordu. Göstergeler `void*`, dönüşler
+// `int`; çağrı sözleşmesi ABI düzeyinde aynı kalıyor.
 
 #include <dlfcn.h>
-#include <mpv/client.h>
-#include <mpv/render_gl.h>
 #include <stdlib.h>
 
 namespace {
+
+// mpv/client.h: MPV_ERROR_UNINITIALIZED
+constexpr int kUninitializedError = -20;
 
 void* MpvLibrary() {
   static void* handle = nullptr;
@@ -49,68 +55,67 @@ Fn MpvSymbol(const char* name) {
 extern "C" {
 
 __attribute__((visibility("default"))) int mpv_set_option_string(
-    mpv_handle* ctx,
+    void* ctx,
     const char* name,
     const char* data) {
-  using Fn = int (*)(mpv_handle*, const char*, const char*);
+  using Fn = int (*)(void*, const char*, const char*);
   static Fn fn = MpvSymbol<Fn>("mpv_set_option_string");
-  if (fn == nullptr) return MPV_ERROR_UNINITIALIZED;
+  if (fn == nullptr) return kUninitializedError;
   return fn(ctx, name, data);
 }
 
 __attribute__((visibility("default"))) int mpv_get_property(
-    mpv_handle* ctx,
+    void* ctx,
     const char* name,
-    mpv_format format,
+    int format,
     void* data) {
-  using Fn = int (*)(mpv_handle*, const char*, mpv_format, void*);
+  using Fn = int (*)(void*, const char*, int, void*);
   static Fn fn = MpvSymbol<Fn>("mpv_get_property");
-  if (fn == nullptr) return MPV_ERROR_UNINITIALIZED;
+  if (fn == nullptr) return kUninitializedError;
   return fn(ctx, name, format, data);
 }
 
-__attribute__((visibility("default"))) void mpv_free_node_contents(mpv_node* node) {
-  using Fn = void (*)(mpv_node*);
+__attribute__((visibility("default"))) void mpv_free_node_contents(void* node) {
+  using Fn = void (*)(void*);
   static Fn fn = MpvSymbol<Fn>("mpv_free_node_contents");
   if (fn == nullptr) return;
   fn(node);
 }
 
 __attribute__((visibility("default"))) int mpv_render_context_create(
-    mpv_render_context** res,
-    mpv_handle* mpv,
-    mpv_render_param* params) {
-  using Fn = int (*)(mpv_render_context**, mpv_handle*, mpv_render_param*);
+    void** result,
+    void* ctx,
+    void* params) {
+  using Fn = int (*)(void**, void*, void*);
   static Fn fn = MpvSymbol<Fn>("mpv_render_context_create");
-  if (fn == nullptr) return MPV_ERROR_UNINITIALIZED;
-  return fn(res, mpv, params);
+  if (fn == nullptr) return kUninitializedError;
+  return fn(result, ctx, params);
 }
 
-__attribute__((visibility("default"))) void mpv_render_context_free(
-    mpv_render_context* ctx) {
-  using Fn = void (*)(mpv_render_context*);
+__attribute__((visibility("default"))) void mpv_render_context_free(void* ctx) {
+  using Fn = void (*)(void*);
   static Fn fn = MpvSymbol<Fn>("mpv_render_context_free");
   if (fn == nullptr) return;
   fn(ctx);
 }
 
-__attribute__((visibility("default"))) void mpv_render_context_render(
-    mpv_render_context* ctx,
-    mpv_render_param* params) {
-  using Fn = void (*)(mpv_render_context*, mpv_render_param*);
+__attribute__((visibility("default"))) int mpv_render_context_render(
+    void* ctx,
+    void* params) {
+  using Fn = int (*)(void*, void*);
   static Fn fn = MpvSymbol<Fn>("mpv_render_context_render");
-  if (fn == nullptr) return;
-  fn(ctx, params);
+  if (fn == nullptr) return kUninitializedError;
+  return fn(ctx, params);
 }
 
 __attribute__((visibility("default"))) void mpv_render_context_set_update_callback(
-    mpv_render_context* ctx,
-    mpv_render_update_fn callback,
-    void* callback_data) {
-  using Fn = void (*)(mpv_render_context*, mpv_render_update_fn, void*);
+    void* ctx,
+    void (*callback)(void*),
+    void* data) {
+  using Fn = void (*)(void*, void (*)(void*), void*);
   static Fn fn = MpvSymbol<Fn>("mpv_render_context_set_update_callback");
   if (fn == nullptr) return;
-  fn(ctx, callback, callback_data);
+  fn(ctx, callback, data);
 }
 
 }  // extern "C"

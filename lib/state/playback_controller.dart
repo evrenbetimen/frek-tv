@@ -16,6 +16,10 @@ enum PlaybackStatus { idle, loading, playing, paused, error }
 /// Arayüzün oynatıcıdan beklediği her şey. Golden/widget testleri sahte bir
 /// uygulama ile çalışır; media_kit bu sözleşmenin arkasında kalır.
 abstract class PlaybackController extends ChangeNotifier {
+  /// Oynatıcı bu sistemde kullanılabilir mi? libmpv bulunamadığında `false`;
+  /// arayüz oynatma düğmelerini bu duruma göre karşılar.
+  bool get available => true;
+
   Channel? get current;
 
   PlayerMode get mode;
@@ -81,6 +85,115 @@ abstract class PlaybackController extends ChangeNotifier {
 
   /// Hata sonrası otomatik geçiş anında bilgilendirme.
   void Function(String message)? onNotice;
+}
+
+/// libmpv bulunamadığında oynatıcının yerine geçen uygulama.
+///
+/// Hiçbir şey açmaz, hiçbir yayını oynatmaya çalışmaz; kütüphane, arama,
+/// favoriler ve ayarlar çalışmaya devam etsin diye sessiz durur.
+class UnavailablePlaybackController extends PlaybackController {
+  UnavailablePlaybackController({
+    this.autoNext = true,
+    this.bufferSeconds = 12,
+    double initialVolume = 0.8,
+    bool initialMuted = false,
+  }) : _volume = initialVolume.clamp(0.0, 1.0),
+       _muted = initialMuted;
+
+  @override
+  bool get available => false;
+
+  @override
+  bool autoNext;
+
+  @override
+  int bufferSeconds;
+
+  @override
+  Channel? get current => null;
+
+  @override
+  PlayerMode get mode => PlayerMode.hidden;
+
+  @override
+  PlaybackStatus get status => PlaybackStatus.idle;
+
+  @override
+  String? get errorMessage => null;
+
+  @override
+  bool get buffering => false;
+
+  @override
+  bool get playing => false;
+
+  @override
+  double get volume => _muted ? 0 : _volume;
+
+  @override
+  bool get muted => _muted;
+
+  @override
+  List<Channel> get playlist => const [];
+
+  double _volume;
+  bool _muted;
+
+  @override
+  Widget? buildVideoSurface(BuildContext context) => null;
+
+  @override
+  Future<void> open(
+    Channel channel, {
+    PlayerMode mode = PlayerMode.theater,
+    bool autoplay = true,
+  }) async {}
+
+  @override
+  Future<void> togglePlay() async {}
+
+  @override
+  Future<void> play() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  Future<void> next({bool autoSkip = false}) async {}
+
+  @override
+  Future<void> previous() async {}
+
+  @override
+  Future<void> reload() async {}
+
+  @override
+  Future<void> setVolume(double value, {bool remember = true}) async {
+    _volume = value.clamp(0.0, 1.0);
+    if (_volume > 0) _muted = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> toggleMute() async {
+    _muted = !_muted;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> changeVolume(double delta) async {
+    if (_muted && delta > 0) _muted = false;
+    await setVolume((_muted ? 0 : _volume) + delta);
+  }
+
+  @override
+  void setMode(PlayerMode mode) {}
+
+  @override
+  void setPlaylist(List<Channel> channels) {}
 }
 
 /// media_kit + libmpv: HLS, MP4/WebM, kanal bazlı User-Agent ve akıllı kurtarma.

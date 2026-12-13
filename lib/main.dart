@@ -42,6 +42,6 @@ Future<void> main() async {
     windows: windows,
   );
 
-  runApp(TvioApp(state: state));
+  runApp(FrekTvApp(state: state));
   unawaited(state.bootstrap());
 }

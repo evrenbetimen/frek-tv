@@ -4,8 +4,8 @@
 
 **Modern, hızlı ve tamamen Türkçe masaüstü IPTV oynatıcı**
 
-[![test](https://github.com/evrenbetimen/tvio/actions/workflows/test.yml/badge.svg)](https://github.com/evrenbetimen/tvio/actions/workflows/test.yml)
-[![release](https://img.shields.io/github/v/release/evrenbetimen/tvio?label=s%C3%BCr%C3%BCm)](https://github.com/evrenbetimen/tvio/releases/latest)
+[![test](https://github.com/evrenbetimen/frek-tv/actions/workflows/test.yml/badge.svg)](https://github.com/evrenbetimen/frek-tv/actions/workflows/test.yml)
+[![release](https://img.shields.io/github/v/release/evrenbetimen/frek-tv?label=s%C3%BCr%C3%BCm)](https://github.com/evrenbetimen/frek-tv/releases/latest)
 ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0b1224)
 ![flutter](https://img.shields.io/badge/Flutter-3.38-54c5f8)
 ![lisans](https://img.shields.io/badge/lisans-MIT-bb4df5)
@@ -24,7 +24,7 @@ bileşeni ya da ayrı bir yayın motoru kurulumu gerekmez.
 
 ## İndir
 
-**Yayındaki sürüm v2.0.0'dır.** Paketleri **[Releases](https://github.com/evrenbetimen/tvio/releases/latest)**
+**Yayındaki sürüm v2.0.0'dır.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
 sayfasından indirin:
 
 | Platform | Dosya | Not |
@@ -83,8 +83,8 @@ Gereksinim: **Flutter 3.38+ (Dart 3.10+)** ve platforma özgü derleme araçlar�
 `clang cmake ninja-build pkg-config libgtk-3-dev`).
 
 ```bash
-git clone https://github.com/evrenbetimen/tvio.git
-cd tvio
+git clone https://github.com/evrenbetimen/frek-tv.git
+cd frek-tv
 flutter pub get
 flutter run -d macos      # ya da: -d windows / -d linux
 ```

@@ -20,7 +20,8 @@ Frek TV, [iptv-org](https://github.com/iptv-org/iptv) açık yayın listesini (1
 ya da kendi M3U listenizi sinematik bir arayüzle izlemenizi sağlar. 2.0 sürümüyle birlikte
 uygulama Electron'dan **native Flutter**'a taşındı: arayüz Flutter, oynatma `media_kit` (libmpv)
 üzerinde çalışır. HLS (`m3u8`) ve doğrudan MP4/WebM yayınlar desteklenir; harici bir tarayıcı
-bileşeni ya da ayrı bir yayın motoru kurulumu gerekmez.
+bileşeni gerekmez, oynatma motoru macOS ve Windows paketleriyle birlikte gelir (Linux'ta
+sistemdeki libmpv kullanılır, bkz. [Linux'ta libmpv](#linuxta-libmpv)).
 
 ## İndir
 

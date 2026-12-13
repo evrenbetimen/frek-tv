@@ -72,7 +72,7 @@ jobs:
           if [ "$(uname -m)" = "arm64" ]; then SUFFIX=arm64; else SUFFIX=x64; fi
           mkdir -p dist
           hdiutil create -volname "Frek TV" \
-            -srcfolder "build/macos/Build/Products/Release/Frek TV.app" \
+            -srcfolder "build/macos/Build/Products/Release/frek-tv.app" \
             -ov -format UDZO "dist/Frek-TV-${VERSION}-${SUFFIX}.dmg"
 
       # ---------------------------------------------------------------- Windows

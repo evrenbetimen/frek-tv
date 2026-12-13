@@ -5,7 +5,8 @@ Bu dosyadaki her `## [sürüm]` bölümü, aynı sürümün GitHub sürüm notla
 ## [2.0.0] - geliştirmede
 
 ### Yeniden markalama
-- Uygulamanın adı **Frek TV** oldu (depo adı `tvio` olarak kalıyor). Pencere başlığı,
+- Uygulamanın adı **Frek TV** oldu (depo 2026-12-13'te `frek-tv` olarak yeniden
+  adlandırıldı, eski bağlantılar GitHub üzerinden yönlendiriliyor). Pencere başlığı,
   macOS/Windows/Linux paket adları, `.desktop` dosyası ve tüm Türkçe metinler güncellendi;
   pazarlama kimliği `frek.org`, ters-DNS kimliği `org.frek.tv`.
 - Yeni uygulama ikonu: mor meyve + yeşil sap; macOS `AppIcon.appiconset`, Windows `.ico` ve

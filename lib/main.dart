@@ -49,20 +49,25 @@ Future<void> main() async {
 
   // libmpv yoksa oynatıcı hiç kurulmaz: uygulama açılır, kütüphane çalışır ve
   // kullanıcıya nasıl kuracağını söyleyen bir ileti gösterilir.
-  final engineReady = libmpv.available && _startMediaKit(libmpv);
-  final player = engineReady
-      ? MediaKitPlaybackController(
-          autoNext: settings.autoNext,
-          bufferSeconds: settings.bufferSeconds,
-          initialVolume: settings.volume,
-          initialMuted: settings.muted,
-        )
-      : UnavailablePlaybackController(
-          autoNext: settings.autoNext,
-          bufferSeconds: settings.bufferSeconds,
-          initialVolume: settings.volume,
-          initialMuted: settings.muted,
-        );
+  final PlaybackController player;
+  if (libmpv.available && _startMediaKit(libmpv)) {
+    player = MediaKitPlaybackController(
+      autoNext: settings.autoNext,
+      bufferSeconds: settings.bufferSeconds,
+      initialVolume: settings.volume,
+      initialMuted: settings.muted,
+    );
+  } else {
+    if (!libmpv.available) {
+      stdoutDiagnostics('player engine=none reason=libmpv-missing');
+    }
+    player = UnavailablePlaybackController(
+      autoNext: settings.autoNext,
+      bufferSeconds: settings.bufferSeconds,
+      initialVolume: settings.volume,
+      initialMuted: settings.muted,
+    );
+  }
 
   final state = AppState(
     repository: PlaylistRepository(cacheDir: cacheDir),

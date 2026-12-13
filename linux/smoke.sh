@@ -15,6 +15,8 @@ EXPECT="${2:-ready}"
 PORT="${SMOKE_PORT:-8123}"
 RUN_SECONDS="${SMOKE_SECONDS:-30}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOG="$(mktemp)"
+SERVER_LOG="$(mktemp)"
 
 fail() {
   echo "::error::$*"
@@ -23,16 +25,20 @@ fail() {
   exit 1
 }
 
-[ -x "$BUNDLE/frek-tv" ] || fail "$BUNDLE/frek-tv bulunamadı; paket derlenmemiş olabilir"
+# Artefakt indirmesi paketi bir alt klasöre açabilir: iki seviyeye kadar in.
+for _ in 1 2; do
+  if [ -f "$BUNDLE/frek-tv" ]; then break; fi
+  if [ -f "$BUNDLE/bundle/frek-tv" ]; then BUNDLE="$BUNDLE/bundle"; fi
+done
+[ -f "$BUNDLE/frek-tv" ] || fail "$BUNDLE/frek-tv bulunamadı; paket derlenmemiş olabilir"
+# Artefakt zip'i çalıştırma iznini taşımaz.
+chmod +x "$BUNDLE/frek-tv"
 
 # libmpv sabit bağlıysa libmpv olmayan sistemde süreç hiç başlamaz.
 if readelf -d "$BUNDLE/lib/libmedia_kit_video_plugin.so" | grep -qi 'libmpv'; then
   fail "libmedia_kit_video_plugin.so hâlâ libmpv'ye sabit bağlı (DT_NEEDED)"
 fi
 echo "ok: plugin libmpv'ye sabit bağlı değil"
-
-LOG="$(mktemp)"
-SERVER_LOG="$(mktemp)"
 
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$HERE/smoke" \
   >"$SERVER_LOG" 2>&1 &

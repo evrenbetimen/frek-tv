@@ -51,6 +51,19 @@ for _ in $(seq 1 40); do
 done
 curl -fsS "http://127.0.0.1:$PORT/sample.m3u" >/dev/null 2>&1 || fail "örnek liste sunucusu açılmadı"
 
+# Son izlenen kanalı tohumla: uygulama açılışta onu açar, böylece video
+# çıkışının (libmpv render bağlamı) gerçekten kurulduğu da doğrulanır.
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/org.frek.tv"
+mkdir -p "$DATA_DIR"
+RECENT='["TRT 1||http://127.0.0.1:'"$PORT"'/streams/trt1.m3u8"]'
+RECENT_JSON="$(printf '%s' "$RECENT" | sed 's/"/\\"/g')"
+cat >"$DATA_DIR/shared_preferences.json" <<JSON
+{
+  "flutter.frek-tv:recent:v2": "$RECENT_JSON",
+  "frek-tv:recent:v2": "$RECENT_JSON"
+}
+JSON
+
 echo "koşum: $BUNDLE/frek-tv (beklenti: $EXPECT, ${RUN_SECONDS}s)"
 cd "$BUNDLE" || fail "paket dizinine girilemedi"
 FREK_TV_PLAYLIST_URL="http://127.0.0.1:$PORT/sample.m3u" \
@@ -82,7 +95,10 @@ if [ "$EXPECT" = "missing" ]; then
     fail "libmpv iletisi gösterilmedi"
   grep -q 'hint="sudo apt install libmpv2"' "$LOG" ||
     fail "dağıtıma uygun kurulum ipucu yok"
-  echo "ok: libmpv yokken ileti gösterildi ve uygulama ayakta kaldı"
+  if grep -q 'player open=' "$LOG"; then
+    fail "libmpv yokken oynatıcı açılmaya çalışıldı"
+  fi
+  echo "ok: libmpv yokken ileti gösterildi, oynatıcı hiç kurulmadı, uygulama ayakta"
 else
   grep -q '\[frek-tv\] boot platform=linux libmpv=libmpv.so' "$LOG" ||
     fail "libmpv yüklenmedi"
@@ -91,7 +107,9 @@ else
   if grep -q 'dialog=shown' "$LOG"; then
     fail "libmpv varken eksiklik iletisi gösterildi"
   fi
-  echo "ok: libmpv ile oynatıcı kuruldu ve kütüphane yüklendi"
+  grep -q '\[frek-tv\] player open=' "$LOG" ||
+    fail "video çıkışı kurulamadı (libmpv render bağlamı açılmadı)"
+  echo "ok: libmpv ile oynatıcı ve video çıkışı kuruldu, kütüphane yüklendi"
 fi
 
 echo "PASS: $EXPECT"

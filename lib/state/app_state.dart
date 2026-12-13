@@ -547,6 +547,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _onChannelOpened(Channel channel) {
+    trace('player open="${channel.name}"');
     final keys = [..._recentKeys]..remove(channel.key);
     keys.insert(0, channel.key);
     _recentKeys = keys.take(30).toList();

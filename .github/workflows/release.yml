@@ -169,7 +169,17 @@ jobs:
           fi
 
           if gh release view "$TAG" > /dev/null 2>&1; then
-            # Sürüm zaten var (yeniden çalıştırma): paketleri güncelle, notları yenile.
+            # Sürüm zaten var: yalnızca aynı commit yeniden yayınlanıyorsa güncelle,
+            # aksi hâlde yayındaki paketlerin üzerine sessizce yazmayalım.
+            TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')
+            TAG_TYPE=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type')
+            if [ "$TAG_TYPE" = "tag" ]; then
+              TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$TAG_SHA" --jq '.object.sha')
+            fi
+            if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG sürümü başka bir commit'e ($TAG_SHA) ait; yeniden yayınlamak için önce etiketi taşıyın ya da sürüm numarasını artırın."
+              exit 1
+            fi
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
             gh release edit "$TAG" --notes-file dist/RELEASE_NOTES.md
           elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then

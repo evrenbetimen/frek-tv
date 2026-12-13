@@ -2,6 +2,39 @@
 
 Bu dosyadaki her `## [sürüm]` bölümü, aynı sürümün GitHub sürüm notları olarak kullanılır.
 
+## [2.0.0] - geliştirmede
+
+### Yeniden markalama
+- Uygulamanın adı **Frek TV** oldu (depo adı `tvio` olarak kalıyor). Pencere başlığı,
+  macOS/Windows/Linux paket adları, `.desktop` dosyası ve tüm Türkçe metinler güncellendi;
+  pazarlama kimliği `frek.org`, ters-DNS kimliği `org.frek.tv`.
+- Yeni uygulama ikonu: mor meyve + yeşil sap; macOS `AppIcon.appiconset`, Windows `.ico` ve
+  Linux hicolor PNG'leri bu master dosyadan üretiliyor. Varsayılan vurgu rengi marka moru.
+
+### Değişti — Electron + hls.js yerine native Flutter
+- Uygulama sıfırdan **Flutter 3.38 / Dart 3.10** ile yazıldı; arayüz tamamen yeni
+  ("2027 nesil" koyu sinematik tema, cam yüzeyler, aurora ışıkları).
+- Oynatma artık **media_kit (libmpv)**: HLS ve doğrudan MP4/WebM, kanal bazlı `User-Agent`,
+  ayarlanabilir canlı tampon (6–60 sn), ağ/medya hatalarında otomatik yeniden deneme ve
+  açılmayan kanalda isteğe bağlı otomatik geçiş (art arda en fazla 3 kanal).
+- macOS, Windows ve Linux kabukları (`macos/`, `windows/`, `linux/`) repoya eklendi.
+- Resim içinde resim yerine `window_manager` ile **her zaman üstte mini pencere** kullanılıyor;
+  uygulama içi sürüklenebilir mini oynatıcı korunuyor.
+- 11.000+ kanallık liste disk önbelleğiyle çevrimdışı da açılıyor; önbellek yalnızca aynı
+  adresten indirildiyse kullanılıyor.
+
+### Eklendi
+- Türkçe alfabe sırasına uygun sıralama (ç, ğ, ı, ö, ş, ü doğru yerde).
+- Kalıcı ayarlar `shared_preferences` ile (`frek-tv:settings:v2`), eski Electron sürümünün
+  `localStorage` verisi taşınmaz.
+- `flutter analyze` + `flutter test` tabanlı test iş akışı ve macOS/Windows/Linux paketleyen
+  yeni sürüm iş akışı.
+- `test/goldens/` altında arayüzün golden render'ları (ana sayfa, kütüphane, oynatıcı, ayarlar).
+
+### Kaldırıldı
+- Electron ana süreci, renderer betikleri, `hls.js`, `electron-builder` yapılandırması ve
+  ilgili Node betikleri (geçmiş git tarihinde duruyor).
+
 ## [1.1.2] - 2026-10-08
 
 ### Düzeltildi

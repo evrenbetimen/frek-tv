@@ -1,6 +1,28 @@
-node_modules/
+# Flutter/Dart
+.dart_tool/
+.packages
 build/
 dist/
-panel-preview.png
-*.log
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+
+# Golden test hataları (karşılaştırma çıktıları)
+test/failures/
+
+# Platform ara ürünleri
+macos/Flutter/ephemeral/
+macos/Pods/
+macos/Runner.xcworkspace/xcuserdata/
+macos/Runner.xcodeproj/xcuserdata/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+ios/Pods/
+android/.gradle/
+android/local.properties
+
+# Sistem
 .DS_Store
+*.log
+panel-preview.png

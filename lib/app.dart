@@ -8,8 +8,8 @@ import 'state/app_state.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
 
-class TvioApp extends StatelessWidget {
-  const TvioApp({super.key, required this.state});
+class FrekTvApp extends StatelessWidget {
+  const FrekTvApp({super.key, required this.state});
 
   final AppState state;
 

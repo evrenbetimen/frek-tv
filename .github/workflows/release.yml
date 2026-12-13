@@ -1,88 +1,134 @@
 name: release
 
-# Sürüm: package.json içindeki version. Elle (Run workflow) ya da v* etiketiyle başlatılır.
 on:
-  workflow_dispatch:
   push:
-    tags: ['v*']
+    tags:
+      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  # paketler imzasız; mac'te anahtarlık araması yapılmasın
-  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-
 jobs:
-  icons:
-    # .icns/.ico betikleri macOS'un sips/iconutil araçlarını kullanır
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      # ana ikon repoda (assets/icon-1024.png, "npm run icon" ile üretilir);
-      # CI'da Electron penceresi açmadan yalnızca .icns ve .ico türetilir
-      - run: |
-          mkdir -p build
-          cp assets/icon-1024.png build/
-          node scripts/make-icns.js
-          node scripts/make-ico.js
-      - uses: actions/upload-artifact@v4
-        with:
-          name: icons
-          path: |
-            build/icon-1024.png
-            build/tvio.icns
-            build/icon.ico
-          if-no-files-found: error
-
   build:
-    needs: icons
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            target: --mac
+          - os: macos-15
+            platform: macos
+            artifact: Frek-TV-macos-arm64
+          - os: macos-15-intel
+            platform: macos
+            artifact: Frek-TV-macos-x64
           - os: windows-latest
-            target: --win
-          - os: ubuntu-latest
-            target: --linux
+            platform: windows
+            artifact: Frek-TV-windows-x64
+          - os: ubuntu-22.04
+            platform: linux
+            artifact: Frek-TV-linux-x86_64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - uses: subosito/flutter-action@v2
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run test:unit
-      - uses: actions/download-artifact@v4
-        with:
-          name: icons
-          path: build
-      - run: npx electron-builder ${{ matrix.target }} --publish never
-      - name: macOS imzasını doğrula
-        if: runner.os == 'macOS'
+          flutter-version: "3.38.5"
+          channel: stable
+          cache: true
+
+      - name: Sürüm numarası
+        id: version
+        shell: bash
+        run: echo "value=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+
+      - name: Bağımlılıklar
+        run: flutter pub get
+
+      # ------------------------------------------------------------------ macOS
+      # Xcode 26/27'de `lipo -verify_arch` tek komutta birden fazla mimari kabul
+      # etmediği için Flutter'ın evrensel (universal) paketlemesi düşüyor.
+      # Matristeki her iş kendi mimarisini tek başına derler.
+      - name: macOS derle
+        if: matrix.platform == 'macos'
+        env:
+          FLUTTER_XCODE_ARCHS: ${{ matrix.os == 'macos-15-intel' && 'x86_64' || 'arm64' }}
+          FLUTTER_XCODE_ONLY_ACTIVE_ARCH: 'NO'
+        run: flutter build macos --release
+
+      - name: macOS paketle
+        if: matrix.platform == 'macos'
+        shell: bash
         run: |
-          for app in dist/mac*/tvio.app; do
-            codesign --verify --deep --strict --verbose=2 "$app"
-            codesign -dv "$app" 2>&1 | grep -E 'Signature=adhoc|Authority='
+          VERSION="${{ steps.version.outputs.value }}"
+          if [ "$(uname -m)" = "arm64" ]; then SUFFIX=arm64; else SUFFIX=x64; fi
+          mkdir -p dist
+          hdiutil create -volname "Frek TV" \
+            -srcfolder "build/macos/Build/Products/Release/Frek TV.app" \
+            -ov -format UDZO "dist/Frek-TV-${VERSION}-${SUFFIX}.dmg"
+
+      # ---------------------------------------------------------------- Windows
+      - name: Windows derle
+        if: matrix.platform == 'windows'
+        run: flutter build windows --release
+
+      - name: NSIS kurulumu
+        if: matrix.platform == 'windows'
+        run: choco install nsis -y --no-progress
+
+      - name: Windows paketle
+        if: matrix.platform == 'windows'
+        shell: cmd
+        run: |
+          mkdir dist
+          "%PROGRAMFILES(X86)%\NSIS\makensis.exe" /DVERSION=${{ steps.version.outputs.value }} windows\installer\frek-tv.nsi
+
+      # ------------------------------------------------------------------ Linux
+      - name: Linux sistem bağımlılıkları
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev libmpv-dev clang
+
+      - name: Linux derle
+        if: matrix.platform == 'linux'
+        run: flutter build linux --release
+
+      - name: Linux AppImage paketle
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          BUNDLE=build/linux/x64/release/bundle
+          APPDIR=dist/AppDir
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" \
+                   "$APPDIR/usr/share/icons/hicolor/512x512/apps"
+          cp -r "$BUNDLE"/* "$APPDIR/usr/bin/"
+          cp linux/frek-tv.desktop "$APPDIR/frek-tv.desktop"
+          cp linux/frek-tv.desktop "$APPDIR/usr/share/applications/frek-tv.desktop"
+          cp linux/icons/512x512/apps/frek-tv.png "$APPDIR/frek-tv.png"
+          cp linux/icons/512x512/apps/frek-tv.png \
+             "$APPDIR/usr/share/icons/hicolor/512x512/apps/frek-tv.png"
+          cat > "$APPDIR/AppRun" <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          timeout=0
+          while [ -L "$HERE/usr/bin/frek-tv" ] && [ $timeout -lt 5 ]; do
+            HERE="$(dirname "$(readlink -f "$HERE/usr/bin/frek-tv")")/../.."
+            timeout=$((timeout + 1))
           done
+          exec "$HERE/usr/bin/frek-tv" "$@"
+          EOF
+          chmod +x "$APPDIR/AppRun"
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ./appimagetool-x86_64.AppImage --appimage-extract > /dev/null
+          ARCH=x86_64 ./squashfs-root/AppRun "$APPDIR" "dist/Frek-TV-${VERSION}-x86_64.AppImage"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.os }}
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
-            dist/*.AppImage
-            dist/latest*.yml
+          name: ${{ matrix.artifact }}
+          path: dist/*
           if-no-files-found: error
 
   publish:
@@ -90,30 +136,61 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Sürüm ve notlar
-        id: meta
-        run: |
-          v=$(node -p "require('./package.json').version")
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          # CHANGELOG.md içindeki "## [v]" bölümü
-          awk -v v="$v" '
-            index($0, "## [" v "]") == 1 { on = 1; next }
-            on && /^## \[/ { exit }
-            on { print }
-          ' CHANGELOG.md > notes.md
-          test -s notes.md || echo "tvio $v" > notes.md
-          cat notes.md
+
       - uses: actions/download-artifact@v4
         with:
-          pattern: dist-*
           path: dist
           merge-multiple: true
-      - run: ls -la dist
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.meta.outputs.version }}
-          target_commitish: ${{ github.sha }}
-          name: tvio ${{ steps.meta.outputs.version }}
-          body_path: notes.md
-          files: dist/*
-          fail_on_unmatched_files: true
+
+      - name: Sürüm notlarını CHANGELOG'dan al
+        id: notes
+        shell: bash
+        run: |
+          VERSION=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          awk -v ver="[${VERSION}]" '
+            index($0, "## " ver) == 1 { capture = 1; next }
+            capture && /^## \[/ { exit }
+            capture { print }
+          ' CHANGELOG.md > dist/RELEASE_NOTES.md
+          if [ ! -s dist/RELEASE_NOTES.md ]; then
+            echo "Frek TV ${VERSION}" > dist/RELEASE_NOTES.md
+          fi
+
+      - name: GitHub sürümü oluştur
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ASSETS=(dist/*.dmg dist/*.exe dist/*.AppImage)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            # Elle çalıştırma: sürüm numarasından etiketi türet.
+            TAG="v$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)"
+          fi
+
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Sürüm zaten var: yalnızca aynı commit yeniden yayınlanıyorsa güncelle,
+            # aksi hâlde yayındaki paketlerin üzerine sessizce yazmayalım.
+            TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')
+            TAG_TYPE=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type')
+            if [ "$TAG_TYPE" = "tag" ]; then
+              TAG_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$TAG_SHA" --jq '.object.sha')
+            fi
+            if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG sürümü başka bir commit'e ($TAG_SHA) ait; yeniden yayınlamak için önce etiketi taşıyın ya da sürüm numarasını artırın."
+              exit 1
+            fi
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --notes-file dist/RELEASE_NOTES.md
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "Frek TV $TAG" \
+              --notes-file dist/RELEASE_NOTES.md \
+              --verify-tag
+          else
+            # Etiket yok: seçilen commit üzerinde oluştur.
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "Frek TV $TAG" \
+              --notes-file dist/RELEASE_NOTES.md \
+              --target "$GITHUB_SHA"
+          fi

@@ -11,10 +11,11 @@ Bu dosyadaki her `## [sürüm]` bölümü, aynı sürümün GitHub sürüm notla
   hatasıyla, Dart tarafı hiç başlamadan ölüyordu. Linux plugin'i artık libmpv'ye sabit bağlı
   değil; kütüphane çalışma anında şu sırayla aranıyor:
   `FREK_TV_LIBMPV` → `libmpv.so.2` → `libmpv.so.1` → `libmpv.so`.
-- libmpv bulunamadığında uygulama çökmüyor: oynatıcı hiç başlatılmaz, dağıtıma uygun kurulum
-  komutunu (`libmpv2`, `libmpv1`, `mpv-libs`, `mpv`, `libmpv2` (zypper)) gösteren Türkçe bir
-  ileti çıkar ve `FREK_TV_LIBMPV` kaçış yolu anlatılır. Kanal listesi, arama, favoriler ve
-  ayarlar çalışmaya devam eder.
+- libmpv bulunamadığında uygulama çökmüyor: oynatıcı hiç başlatılmaz, `/etc/os-release`
+  okunarak seçilen dağıtım komutunu (`sudo apt install libmpv2` ya da Ubuntu 22.04 ve
+  öncesinde `libmpv1`, Fedora'da `mpv-libs`, Arch'ta `mpv`, openSUSE'de `libmpv2`) ve
+  `FREK_TV_LIBMPV` kaçış yolunu gösteren Türkçe bir ileti çıkar. Kanal listesi, arama,
+  favoriler ve ayarlar çalışmaya devam eder.
 - Depo 2026-12-13'te `frek-tv` olarak yeniden adlandırıldı; macOS ürün paketi artık
   `frek-tv.app` (uygulamanın görünen adı "Frek TV" olarak kalıyor). 2.0.0 paketleri hâlâ
   `Frek TV.app` adıyla gelir.

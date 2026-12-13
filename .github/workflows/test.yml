@@ -6,16 +6,22 @@ on:
   pull_request:
 
 jobs:
-  unit:
+  analyze-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - uses: subosito/flutter-action@v2
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-        env:
-          # birim testleri Electron ikili dosyasına ihtiyaç duymaz
-          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      - run: npm run test:unit
+          flutter-version: "3.38.5"
+          channel: stable
+          cache: true
+
+      - name: Bağımlılıklar
+        run: flutter pub get
+
+      - name: Statik analiz
+        run: flutter analyze
+
+      - name: Birim testleri
+        run: flutter test --exclude-tags golden

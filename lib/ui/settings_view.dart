@@ -23,6 +23,7 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> {
   late final TextEditingController _url;
+  final FocusNode _urlFocus = FocusNode(debugLabel: 'frek-tv-url');
   String _version = '2.0.0';
   String? _cacheHint;
 
@@ -30,6 +31,7 @@ class _SettingsViewState extends State<SettingsView> {
   void initState() {
     super.initState();
     _url = TextEditingController(text: widget.state.settings.url);
+    _urlFocus.addListener(_onUrlFocus);
     _loadVersion();
   }
 
@@ -43,8 +45,18 @@ class _SettingsViewState extends State<SettingsView> {
     }
   }
 
+  void _onUrlFocus() {
+    if (_urlFocus.hasFocus) {
+      widget.state.beginEditing();
+    } else {
+      widget.state.endEditing();
+    }
+  }
+
   @override
   void dispose() {
+    _urlFocus.removeListener(_onUrlFocus);
+    _urlFocus.dispose();
     _url.dispose();
     super.dispose();
   }
@@ -133,6 +145,7 @@ class _SettingsViewState extends State<SettingsView> {
             Expanded(
               child: _TextField(
                 controller: _url,
+                focusNode: _urlFocus,
                 hint: defaultPlaylistUrl,
                 onSubmitted: state.setSourceUrl,
               ),
@@ -646,11 +659,13 @@ class _TextField extends StatelessWidget {
   const _TextField({
     required this.controller,
     required this.hint,
+    this.focusNode,
     this.onSubmitted,
   });
 
   final TextEditingController controller;
   final String hint;
+  final FocusNode? focusNode;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -667,6 +682,7 @@ class _TextField extends StatelessWidget {
       child: Center(
         child: TextField(
           controller: controller,
+          focusNode: focusNode,
           onSubmitted: onSubmitted,
           cursorColor: tv.accent,
           style: const TextStyle(

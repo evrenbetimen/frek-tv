@@ -68,7 +68,8 @@ class PlaylistRepository {
       final request = http.Request('GET', Uri.parse(url))
         ..headers['User-Agent'] = appUserAgent;
       final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed);
+      // `send()` zaman aşımı yalnızca başlıkları kapsar; gövde de sınırlanır.
+      final response = await http.Response.fromStream(streamed).timeout(timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw PlaylistException('Sunucu ${response.statusCode} döndü');
       }

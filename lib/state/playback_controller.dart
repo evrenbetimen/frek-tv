@@ -97,6 +97,9 @@ class MediaKitPlaybackController extends PlaybackController {
       _player.stream.playing.listen(_onPlaying),
       _player.stream.buffering.listen(_onBuffering),
       _player.stream.error.listen(_onError),
+      // Gerçek oynatma başlangıcı yalnızca konum ilerlemesiyle doğrulanır:
+      // media_kit `playing: true` olayını çözümleme tamamlanmadan yayınlayabiliyor.
+      _player.stream.position.listen(_onPosition),
     ]);
     _player.setVolume(_muted ? 0 : _volume * 100);
   }
@@ -116,6 +119,7 @@ class MediaKitPlaybackController extends PlaybackController {
   List<Channel> _playlist = const [];
 
   int _retry = 0;
+  int _generation = 0;
   int _autoSkips = 0;
   Timer? _retryTimer;
   Timer? _watchdog;
@@ -180,13 +184,19 @@ class MediaKitPlaybackController extends PlaybackController {
     _current = channel;
     _mode = mode == PlayerMode.hidden ? PlayerMode.theater : mode;
     _retry = 0;
+    _generation++;
+    final generation = _generation;
     _cancelTimers();
     _video ??= VideoController(_player);
     onChannelOpened?.call(channel);
-    await _start(channel, autoplay: autoplay);
+    await _start(channel, autoplay: autoplay, generation: generation);
   }
 
-  Future<void> _start(Channel channel, {bool autoplay = true}) async {
+  Future<void> _start(
+    Channel channel, {
+    bool autoplay = true,
+    required int generation,
+  }) async {
     _status = PlaybackStatus.loading;
     _errorMessage = null;
     _buffering = true;
@@ -200,8 +210,11 @@ class MediaKitPlaybackController extends PlaybackController {
 
     try {
       await _applyStreamSettings(channel);
+      // Kullanıcı bu arada oynatıcıyı kapatmış ya da kanal değiştirmiş olabilir.
+      if (generation != _generation) return;
       await _player.open(_mediaFor(channel), play: autoplay);
     } catch (_) {
+      if (generation != _generation) return;
       _fail('Yayın açılamadı. Kaynak şu anda yanıt vermiyor olabilir.');
     }
   }
@@ -237,18 +250,24 @@ class MediaKitPlaybackController extends PlaybackController {
   void _onPlaying(bool value) {
     _playing = value;
     if (value) {
-      _watchdog?.cancel();
-      _autoNextTimer?.cancel();
-      _status = PlaybackStatus.playing;
-      _errorMessage = null;
-      _buffering = false;
-      _autoSkips = 0;
-      notifyListeners();
-      return;
-    }
-    if (_status == PlaybackStatus.playing) {
+      // Yalnızca duraklatılmış bir yayının devamı burada işaretlenir; ilk
+      // başlangıç `_onPosition` ile doğrulanır.
+      if (_status == PlaybackStatus.paused) _status = PlaybackStatus.playing;
+    } else if (_status == PlaybackStatus.playing) {
       _status = PlaybackStatus.paused;
     }
+    notifyListeners();
+  }
+
+  void _onPosition(Duration position) {
+    if (position <= Duration.zero) return;
+    if (_current == null || _status == PlaybackStatus.playing) return;
+    _watchdog?.cancel();
+    _autoNextTimer?.cancel();
+    _status = PlaybackStatus.playing;
+    _errorMessage = null;
+    _buffering = false;
+    _autoSkips = 0;
     notifyListeners();
   }
 
@@ -270,9 +289,10 @@ class MediaKitPlaybackController extends PlaybackController {
       _buffering = true;
       notifyListeners();
       _retryTimer?.cancel();
+      final generation = _generation;
       _retryTimer = Timer(Duration(milliseconds: 700 * _retry), () {
         final channel = _current;
-        if (channel == null) return;
+        if (channel == null || generation != _generation) return;
         _watchdog?.cancel();
         _player.open(_mediaFor(channel));
         _watchdog = Timer(_loadingTimeout, () => _fail(_messageFor(reason)));
@@ -331,6 +351,7 @@ class MediaKitPlaybackController extends PlaybackController {
 
   @override
   Future<void> close() async {
+    _generation++;
     _cancelTimers();
     _current = null;
     _status = PlaybackStatus.idle;
@@ -371,7 +392,8 @@ class MediaKitPlaybackController extends PlaybackController {
     if (channel == null) return;
     _retry = 0;
     _autoSkips = 0;
-    await _start(channel);
+    _generation++;
+    await _start(channel, generation: _generation);
   }
 
   @override

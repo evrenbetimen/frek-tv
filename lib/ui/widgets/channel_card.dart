@@ -93,7 +93,8 @@ class _ChannelCardState extends State<ChannelCard> {
                       ),
                       if (widget.isPlaying)
                         const Positioned(left: 8, bottom: 8, child: LiveBadge(compact: true)),
-                      AnimatedOpacity(
+                      IgnorePointer(
+                        child: AnimatedOpacity(
                         duration: const Duration(milliseconds: 160),
                         opacity: _hover ? 1 : 0,
                         child: Container(
@@ -128,6 +129,7 @@ class _ChannelCardState extends State<ChannelCard> {
                             ),
                           ),
                         ),
+                      ),
                       ),
                     ],
                   ),

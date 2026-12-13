@@ -163,14 +163,22 @@ jobs:
           ASSETS=(dist/*.dmg dist/*.exe dist/*.AppImage)
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             TAG="${GITHUB_REF_NAME}"
-            # Etiket zaten gönderildi: doğrula ve sürümü oluştur/meta verisini güncelle.
+          else
+            # Elle çalıştırma: sürüm numarasından etiketi türet.
+            TAG="v$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)"
+          fi
+
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Sürüm zaten var (yeniden çalıştırma): paketleri güncelle, notları yenile.
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --notes-file dist/RELEASE_NOTES.md
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             gh release create "$TAG" "${ASSETS[@]}" \
               --title "Frek TV $TAG" \
               --notes-file dist/RELEASE_NOTES.md \
               --verify-tag
           else
-            # Elle çalıştırma: etiket yoksa seçilen commit üzerinde oluştur.
-            TAG="v$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)"
+            # Etiket yok: seçilen commit üzerinde oluştur.
             gh release create "$TAG" "${ASSETS[@]}" \
               --title "Frek TV $TAG" \
               --notes-file dist/RELEASE_NOTES.md \

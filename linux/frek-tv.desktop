@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Frek TV
+GenericName=IPTV Oynatıcı
+Comment=Modern ve tamamen Türkçe masaüstü IPTV oynatıcı
+Comment[en]=Modern Turkish desktop IPTV player
+Exec=frek-tv
+TryExec=frek-tv
+Icon=frek-tv
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;
+Keywords=iptv;tv;stream;m3u;hls;
+StartupNotify=true
+StartupWMClass=org.frek.tv
+X-Application-ID=org.frek.tv
+X-GNOME-UsesNotifications=true

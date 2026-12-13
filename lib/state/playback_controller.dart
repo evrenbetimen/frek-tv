@@ -270,7 +270,11 @@ class MediaKitPlaybackController extends PlaybackController {
     // Yalnızca bu nesilin medyası açıldıktan sonraki konumlar sayılır; aksi
     // hâlde önceki kanalın olayları yeni kanalı "oynuyor" gösterebilir.
     if (_generation != _openGeneration) return;
-    if (_status != PlaybackStatus.loading) return;
+    // Gözcü hata verdikten sonra geç gelen ilk kare de kurtarılmalı; aksi hâlde
+    // oynayan yayının üstünde hata kartı kalır ve otomatik geçiş devreye girer.
+    if (_status != PlaybackStatus.loading && _status != PlaybackStatus.error) {
+      return;
+    }
     _watchdog?.cancel();
     _autoNextTimer?.cancel();
     _status = PlaybackStatus.playing;

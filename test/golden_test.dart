@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,7 +84,34 @@ Future<void> pumpApp(WidgetTester tester, Widget widget) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Anti-aliasing farkları (≈%0,1) golden'ları kırmasın; gerçek değişiklikler
+/// bu eşiğin çok üzerinde kalır.
+class _TolerantGoldenComparator extends LocalFileComparator {
+  _TolerantGoldenComparator(super.testFile);
+
+  static const _tolerance = 0.001;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    final passed = result.passed || result.diffPercent <= _tolerance;
+    final error = passed ? null : await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    if (passed) return true;
+    throw FlutterError(error!);
+  }
+}
+
 void main() {
+  setUpAll(() {
+    goldenFileComparator = _TolerantGoldenComparator(
+      Uri.parse('test/golden_test.dart'),
+    );
+  });
+
   testWidgets('ana sayfa — kütüphane ve keşif', (tester) async {
     final state = await seededState(tester);
     await pumpApp(tester, app(state));

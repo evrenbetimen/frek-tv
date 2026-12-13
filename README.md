@@ -24,18 +24,15 @@ bileşeni ya da ayrı bir yayın motoru kurulumu gerekmez.
 
 ## İndir
 
-**Yayındaki sürüm v1.1.2'dir (Electron).** 2.0.0 Flutter sürümü geliştirme aşamasındadır;
-paketler `v2.0.0` etiketi yayınlandığında aşağıdaki adlarla **[Releases](https://github.com/evrenbetimen/tvio/releases/latest)**
-sayfasına düşecek. O zamana kadar yayındaki v1.1.2 kurulumlarını kullanabilirsiniz.
-
-Frek TV 2.0.0 paketleri (geliştirmede):
+**Yayındaki sürüm v2.0.0'dır.** Paketleri **[Releases](https://github.com/evrenbetimen/tvio/releases/latest)**
+sayfasından indirin:
 
 | Platform | Dosya | Not |
 | --- | --- | --- |
-| macOS (Apple Silicon) | `Frek-TV-<sürüm>-arm64.dmg` | M1/M2/M3/M4 |
-| macOS (Intel) | `Frek-TV-<sürüm>-x64.dmg` | x64 |
-| Windows 10/11 | `Frek-TV-setup-<sürüm>.exe` | Kurulum sihirbazı, Türkçe kısayollar |
-| Linux | `Frek-TV-<sürüm>-x86_64.AppImage` | `chmod +x` ile çalıştırılabilir yapın |
+| macOS (Apple Silicon) | `Frek-TV-2.0.0-arm64.dmg` | M1/M2/M3/M4 |
+| macOS (Intel) | `Frek-TV-2.0.0-x64.dmg` | x64 |
+| Windows 10/11 | `Frek-TV-setup-2.0.0.exe` | Kurulum sihirbazı, Türkçe kısayollar |
+| Linux | `Frek-TV-2.0.0-x86_64.AppImage` | `chmod +x` ile çalıştırın; sistemde `libmpv` gerekir |
 
 > **İmza hakkında:** Paketler Apple/Microsoft geliştirici sertifikasıyla imzalı değildir.
 > **macOS**'ta ilk açılışta uygulamaya sağ tıklayıp *Aç* deyin ya da
@@ -167,7 +164,7 @@ eklemeniz gerekir.
 | “Yayın listesi alınamadı” | İnternet bağlantınızı kontrol edin. Aynı adres daha önce indirildiyse önbellekten açılır. |
 | Kanal açılmıyor | Pek çok açık yayın coğrafi olarak kısıtlıdır veya geçici olarak kapalıdır. `R` ile yeniden deneyin ya da `↓` ile sıradaki kanala geçin. |
 | macOS “hasarlı” uyarısı | `xattr -cr "/Applications/Frek TV.app"` çalıştırın, ardından sağ tıklayıp *Aç* deyin. |
-| Linux'ta ses/video yok | `libmpv` kurulu olsun: `sudo apt install libmpv2` (dağıtıma göre `libmpv1`). |
+| Linux'ta ses/video yok | `libmpv` kurulu olsun: `sudo apt install libmpv2` (Ubuntu 22.04'te `libmpv1`, Fedora'da `mpv-libs`). |
 | Mini pencere açılmıyor | Mini pencere `window_manager` kullanır; Wayland oturumlarında pencere konumu kısıtlı olabilir. |
 | macOS derlemesi `lipo -verify_arch` hatası | Xcode 26/27, Flutter 3.38'in evrensel (arm64 + x86_64) paketlemesiyle uyumsuz. Tek mimari derleyin: `FLUTTER_XCODE_ARCHS=arm64 flutter build macos --release`. |
 

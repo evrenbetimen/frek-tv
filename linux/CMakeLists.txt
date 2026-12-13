@@ -74,6 +74,23 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# media_kit_video'nun Linux plugin'i libmpv'yi sabit bağlıyor (DT_NEEDED) ve
+# paket Ubuntu 22.04'te derlendiği için `libmpv.so.1` istiyor. libmpv kurulu
+# değilse süreç hiç başlamıyordu (Dart tarafında yakalanamıyor), 24.04'te ise
+# yalnızca `libmpv.so.2` olduğundan `libmpv2` paketi kurulu olsa bile açılmıyordu.
+# Bağı kaldırıp sembolleri çalışma anında çözen shim'i (mpv_runtime.cc) plugin'e
+# ekliyoruz; böylece libmpv yokken uygulama açılıp durumu anlatabiliyor.
+if(TARGET media_kit_video_plugin)
+  get_target_property(MEDIA_KIT_VIDEO_LIBS media_kit_video_plugin LINK_LIBRARIES)
+  if(MEDIA_KIT_VIDEO_LIBS)
+    list(FILTER MEDIA_KIT_VIDEO_LIBS EXCLUDE REGEX "^PkgConfig::mpv$")
+    set_target_properties(media_kit_video_plugin
+      PROPERTIES LINK_LIBRARIES "${MEDIA_KIT_VIDEO_LIBS}")
+  endif()
+  target_sources(media_kit_video_plugin PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/mpv_runtime.cc")
+  target_link_libraries(media_kit_video_plugin PRIVATE ${CMAKE_DL_LIBS})
+endif()
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build

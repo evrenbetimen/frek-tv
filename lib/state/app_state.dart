@@ -15,6 +15,8 @@ import '../core/playlist_repository.dart';
 import '../core/text.dart';
 import '../core/settings.dart';
 import '../data/persistence.dart';
+import '../platform/diagnostics.dart';
+import '../platform/libmpv_probe.dart';
 import '../platform/window_service.dart';
 import 'playback_controller.dart';
 
@@ -50,6 +52,9 @@ class AppState extends ChangeNotifier {
     required this.settingsRepository,
     required this.player,
     WindowService? windows,
+    this.libmpv,
+    this.log,
+    this.playlistUrlOverride,
   }) : windows = windows ?? NoopWindowService() {
     player.onChannelOpened = _onChannelOpened;
     player.onNotice = (message) => toast(ToastKind.warn, message);
@@ -59,6 +64,15 @@ class AppState extends ChangeNotifier {
   final SettingsRepository settingsRepository;
   final PlaybackController player;
   final WindowService windows;
+
+  /// libmpv tespiti; `null` ise tespit yapılmadı (testler).
+  final LibmpvProbeResult? libmpv;
+
+  /// Açılış izleri (smoke testleri okur).
+  final Diagnostics? log;
+
+  /// Yalnızca paket doğrulama koşumları için liste adresi (ayarları ezmez).
+  final String? playlistUrlOverride;
 
   final FocusNode searchFocus = FocusNode(debugLabel: 'frek-tv-search');
 
@@ -242,10 +256,22 @@ class AppState extends ChangeNotifier {
     return parts.join(' · ');
   }
 
+  /// libmpv bulunamadı: oynatma kapalı, kütüphane kullanılabilir.
+  bool get libmpvMissing => libmpv != null && !libmpv!.available;
+
+  bool get playerAvailable => player.available;
+
+  /// Açılış izi yaz (yalnızca smoke koşumlarında dinleyici vardır).
+  void trace(String message) => log?.call(message);
+
   // ---------------------------------------------------------------- yaşam
 
   Future<void> bootstrap() async {
     settings = await settingsRepository.loadSettings();
+    final override = playlistUrlOverride?.trim();
+    if (override != null && override.isNotEmpty) {
+      settings = settings.copyWith(url: override);
+    }
     _favoriteKeys = await settingsRepository.loadFavorites();
     _recentKeys = await settingsRepository.loadRecent();
     player.autoNext = settings.autoNext;
@@ -274,6 +300,7 @@ class AppState extends ChangeNotifier {
       _status = 'Liste alınamadı';
       _bootDone = true;
       _notify();
+      trace('library channels=0 error="${_loadError ?? ''}"');
       toast(ToastKind.error, 'Liste yüklenemedi: $_loadError');
       return;
     }
@@ -303,6 +330,10 @@ class AppState extends ChangeNotifier {
     _bootDone = true;
     _loading = false;
     _notify();
+    trace(
+      'library channels=${_channels.length} source=${result.source}'
+      '${result.cached ? ' cached=true' : ''}',
+    );
 
     if (silent) {
       toast(ToastKind.ok, '${formatCount(_channels.length)} kanal yüklendi');
@@ -329,6 +360,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _maybeResume() async {
     if (!settings.resume) return;
+    if (!player.available) return;
     final channel = resumeChannel;
     if (channel == null) return;
     await player.open(channel, mode: PlayerMode.mini);
@@ -530,7 +562,18 @@ class AppState extends ChangeNotifier {
     Channel channel, {
     PlayerMode mode = PlayerMode.theater,
   }) async {
+    if (!player.available) {
+      _notifyPlayerUnavailable();
+      return;
+    }
     await player.open(channel, mode: mode);
+  }
+
+  void _notifyPlayerUnavailable() {
+    toast(
+      ToastKind.warn,
+      'Bu sistemde libmpv yok — yayınlar oynatılamıyor. Kurulum için açılıştaki uyarıya bakın.',
+    );
   }
 
   Future<void> playIndex(int index) async {
@@ -539,6 +582,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> randomChannel() async {
+    if (!player.available) {
+      _notifyPlayerUnavailable();
+      return;
+    }
     final pool = _playbackPool();
     if (pool.isEmpty) return;
     final channel = pool[Random().nextInt(pool.length)];

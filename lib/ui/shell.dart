@@ -11,6 +11,7 @@ import 'package:window_manager/window_manager.dart';
 import '../core/catalog.dart';
 import '../core/library_query.dart';
 import '../core/text.dart';
+import '../platform/libmpv_probe.dart';
 import '../state/app_state.dart';
 import '../state/playback_controller.dart';
 import 'home_view.dart';
@@ -18,6 +19,7 @@ import 'library_view.dart';
 import 'player_stage.dart';
 import 'settings_view.dart';
 import 'theme.dart';
+import 'widgets/libmpv_dialog.dart';
 import 'widgets/overlays.dart';
 import 'widgets/surfaces.dart';
 
@@ -45,6 +47,18 @@ class _ShellState extends State<Shell> with WindowListener {
         if (mounted) setState(() => _now = DateTime.now());
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _announceMissingLibmpv());
+  }
+
+  /// libmpv yoksa çökmeden, açıklayıcı Türkçe iletiyi göster.
+  void _announceMissingLibmpv() {
+    if (!mounted) return;
+    final state = readState();
+    final probe = state?.libmpv;
+    if (state == null || probe == null || probe.available) return;
+    final hint = installHintFor(readOsRelease());
+    state.trace('libmpv dialog=shown distro="${hint.distro}" hint="${hint.command}"');
+    showLibmpvDialog(context, probe: probe, osRelease: readOsRelease());
   }
 
   @override

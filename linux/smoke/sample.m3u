@@ -1,0 +1,9 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="TRT1.tr@HD" tvg-country="TR" group-title="Ulusal",TRT 1 (1080p)
+http://127.0.0.1:8123/streams/trt1.m3u8
+#EXTINF:-1 tvg-id="ATV.tr@HD" tvg-country="TR" group-title="Ulusal",ATV (1080p)
+http://127.0.0.1:8123/streams/atv.m3u8
+#EXTINF:-1 tvg-id="TRTHaber.tr@HD" tvg-country="TR" group-title="Haber",TRT Haber (1080p)
+http://127.0.0.1:8123/streams/trthaber.m3u8
+#EXTINF:-1 tvg-id="beIN1.tr@4K" tvg-country="TR" group-title="Spor",beIN Sports 1 (4K)
+http://127.0.0.1:8123/streams/bein1.m3u8

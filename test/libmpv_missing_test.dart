@@ -115,6 +115,26 @@ void main() {
     expect(find.text('Tamam'), findsOneWidget);
   });
 
+  testWidgets('Windows ipucu kurulum komutu değil onarım metni gösterir', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTvTheme(AppSettings.defaults),
+        home: Scaffold(
+          body: LibmpvDialog(probe: _missingProbe, operatingSystem: 'windows'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Windows'), findsOneWidget);
+    expect(find.textContaining('yeniden kurun'), findsOneWidget);
+    expect(find.textContaining('sudo '), findsNothing);
+    expect(find.text('mpv.io adresini aç'), findsOneWidget);
+    expect(find.byType(SelectableText), findsOneWidget);
+  });
+
   testWidgets('Tamam iletisini kapatır', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

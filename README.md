@@ -182,7 +182,9 @@ devam eder. İletideki komut `/etc/os-release` okunarak seçilir: Ubuntu/Debian'
 Arch Linux'ta `sudo pacman -S mpv`, openSUSE'de `sudo zypper install libmpv2`.
 
 Paket adı dağıtımdan dağıtıma değişir (`libmpv2`, `libmpv1`, `mpv-libs`, `mpv`); tek bir paket
-adı şart değil, sıradaki adlardan hangisi varsa o kullanılır.
+adı şart değil, sıradaki adlardan hangisi varsa o kullanılır. Windows ve macOS paketleri libmpv'yi
+kendi içinde getirir; buralarda ileti yalnızca kütüphane yüklenemediğinde (bozuk kurulum) çıkar ve
+kurulum komutu yerine onarım önerir.
 
 - Kütüphane alışılmadık bir yerdeyse (örneğin kendi derlediğiniz LGPL libmpv):
   `FREK_TV_LIBMPV=/yol/libmpv.so.2 ./Frek-TV-2.0.1-x86_64.AppImage`

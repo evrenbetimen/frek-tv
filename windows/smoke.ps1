@@ -149,6 +149,10 @@ if ($Expect -eq 'missing') {
   if ($Log -notmatch '\[frek-tv\] boot platform=windows libmpv=missing attempts=') { Fail "libmpv eksikliği algılanmadı" }
   if ($Log -notmatch '\[frek-tv\] player engine=none reason=libmpv-missing') { Fail "oynatıcı kapatılmadı" }
   if ($Log -notmatch '\[frek-tv\] libmpv dialog=shown') { Fail "libmpv iletisi gösterilmedi" }
+  # Windows'ta libmpv paketle gelir: komut yerine onarım metni gösterilmeli.
+  if ($Log -notmatch 'dialog=shown platform=windows distro="Windows"') { Fail "Windows'a uygun ipucu kaynağı yok" }
+  if ($Log -notmatch 'message="libmpv uygulamayla birlikte gelir') { Fail "Windows onarım metni gösterilmedi" }
+  if ($Log -match 'sudo apt install|sudo dnf install|sudo pacman') { Fail "Windows'ta Linux kurulum komutu gösterildi" }
   if ($Log -match '\[frek-tv\] player open=') { Fail "libmpv yokken oynatıcı açılmaya çalışıldı" }
   Write-Host "ok: libmpv yokken ileti gösterildi, oynatıcı hiç kurulmadı, uygulama ayakta"
 } else {

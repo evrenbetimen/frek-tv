@@ -15,19 +15,32 @@ Future<void> showLibmpvDialog(
   BuildContext context, {
   required LibmpvProbeResult probe,
   required String? osRelease,
+  String? operatingSystem,
 }) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.62),
-    builder: (context) => LibmpvDialog(probe: probe, osRelease: osRelease),
+    builder: (context) => LibmpvDialog(
+      probe: probe,
+      osRelease: osRelease,
+      operatingSystem: operatingSystem,
+    ),
   );
 }
 
 class LibmpvDialog extends StatefulWidget {
-  const LibmpvDialog({super.key, required this.probe, this.osRelease});
+  const LibmpvDialog({
+    super.key,
+    required this.probe,
+    this.osRelease,
+    this.operatingSystem,
+  });
 
   final LibmpvProbeResult probe;
   final String? osRelease;
+
+  /// Testlerde platformu sabitlemek için; varsayılan çalışan sistem.
+  final String? operatingSystem;
 
   @override
   State<LibmpvDialog> createState() => _LibmpvDialogState();
@@ -39,7 +52,10 @@ class _LibmpvDialogState extends State<LibmpvDialog> {
   @override
   Widget build(BuildContext context) {
     final tv = TvTheme.of(context);
-    final hint = installHintFor(widget.osRelease);
+    final hint = installHintFor(
+      widget.osRelease,
+      operatingSystem: widget.operatingSystem,
+    );
     final detail = widget.probe.hint;
 
     return Dialog(
@@ -140,7 +156,9 @@ class _LibmpvDialogState extends State<LibmpvDialog> {
                     )
                   else
                     Text(
-                      hint.alternative ?? 'Dağıtımınızın paket yöneticisiyle libmpv kurun.',
+                      hint.message ??
+                          hint.alternative ??
+                          'Dağıtımınızın paket yöneticisiyle libmpv kurun.',
                       style: const TextStyle(
                         fontFamily: Tv.bodyFont,
                         fontSize: 12.4,
@@ -186,9 +204,9 @@ class _LibmpvDialogState extends State<LibmpvDialog> {
             ),
             const SizedBox(height: 7),
             _Command(
-              command: '$libmpvEnvVar=/yol/libmpv.so.2 frek-tv',
+              command: _overrideExample,
               copied: _copied,
-              onCopy: _copy('$libmpvEnvVar=/yol/libmpv.so.2 frek-tv'),
+              onCopy: _copy(_overrideExample),
             ),
             const SizedBox(height: 16),
             const Text(
@@ -239,6 +257,9 @@ class _LibmpvDialogState extends State<LibmpvDialog> {
       ),
     );
   }
+
+  String get _overrideExample =>
+      libmpvOverrideExample(operatingSystem: widget.operatingSystem);
 
   VoidCallback _copy(String text) => () async {
     await Clipboard.setData(ClipboardData(text: text));

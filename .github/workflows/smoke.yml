@@ -1,8 +1,9 @@
-name: linux smoke
+name: smoke
 
-# Derlenmiş Linux paketi gerçekten açılıyor mu? Paketler daha önce hiçbir yerde
-# çalıştırılmıyordu; bu iş temiz bir ubuntu:24.04 imajında hem libmpv kuruluyken
-# hem de kurulu değilken başlatıp açılış izlerini doğrular.
+# Derlenmiş paketler gerçekten açılıyor mu? Paketler daha önce hiçbir yerde
+# çalıştırılmıyordu. Linux paketi temiz bir ubuntu:24.04 imajında (xvfb), Windows
+# paketi ise barındırılan bir Windows masaüstünde başlatılır; iki platformda da
+# libmpv varken ve yokken açılış izleri doğrulanır.
 
 on:
   pull_request:
@@ -89,3 +90,67 @@ jobs:
         run: |
           chmod +x linux/smoke.sh
           linux/smoke.sh "$GITHUB_WORKSPACE/bundle" "${{ matrix.expect }}"
+
+  # ---------------------------------------------------------------- Windows
+  # Windows paketi bugüne kadar hiç çalıştırılmadı: bu iş onu gerçek bir
+  # masaüstü oturumunda başlatır, açılış izlerini okur ve sürecin ayakta
+  # kaldığını doğrular.
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Windows imajında `unzip` yok; subosito/flutter-action SDK arşivini onunla
+      # açıyor ve iş "unzip: command not found" (exit 127) ile düşüyor.
+      - name: unzip (Windows)
+        run: choco install unzip -y --no-progress
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.5"
+          channel: stable
+          cache: true
+
+      - name: Bağımlılıklar
+        run: flutter pub get
+
+      - name: Windows derle
+        run: flutter build windows --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-bundle
+          path: build/windows/x64/runner/Release
+          if-no-files-found: error
+
+  smoke-windows:
+    needs: build-windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: libmpv var
+            expect: ready
+          - name: libmpv yok
+            expect: missing
+    name: smoke (windows, ${{ matrix.name }})
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-bundle
+          path: bundle
+
+      - name: Paketi çalıştır
+        shell: pwsh
+        run: ./windows/smoke.ps1 -Bundle "$env:GITHUB_WORKSPACE/bundle" -Expect "${{ matrix.expect }}"
+
+      # Düşen koşumda uygulamanın stdout/stderr ve iz günlüğü incelenebilsin.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: windows-smoke-logs-${{ matrix.expect }}
+          path: smoke-out/
+          if-no-files-found: ignore

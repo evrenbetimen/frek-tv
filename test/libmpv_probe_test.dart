@@ -94,7 +94,46 @@ void main() {
       final hint = installHintFor('ID=gentoo\n');
       expect(hint.command, isEmpty);
       expect(hint.alternative, contains('libmpv'));
-      expect(installHintFor(null).alternative, contains('libmpv'));
+      expect(
+        installHintFor(null, operatingSystem: 'linux').alternative,
+        contains('libmpv'),
+      );
+    });
+
+    test('Windows ve macOS komut değil onarım açıklaması verir', () {
+      for (final (os, distro) in [('windows', 'Windows'), ('macos', 'macOS')]) {
+        final hint = installHintFor(null, operatingSystem: os);
+        expect(hint.distro, distro, reason: os);
+        expect(hint.command, isEmpty, reason: os);
+        expect(hint.message, bundledLibmpvMessage, reason: os);
+        expect(hint.message, contains('yeniden kurun'), reason: os);
+        expect(hint.alternative, isNull, reason: os);
+      }
+    });
+
+    test('açık platform os-release içeriğinden önce gelir', () {
+      expect(
+        installHintFor('ID=fedora\n', operatingSystem: 'windows').command,
+        isEmpty,
+      );
+      expect(
+        installHintFor('ID=fedora\n', operatingSystem: 'linux').command,
+        'sudo dnf install mpv-libs',
+      );
+    });
+
+    test('FREK_TV_LIBMPV örneği platforma uygun', () {
+      final windows = libmpvOverrideExample(operatingSystem: 'windows');
+      expect(windows, contains('set '));
+      expect(windows, contains('libmpv-2.dll'));
+      expect(
+        libmpvOverrideExample(operatingSystem: 'macos'),
+        contains('Mpv.framework'),
+      );
+      expect(
+        libmpvOverrideExample(operatingSystem: 'linux'),
+        contains('libmpv.so.2'),
+      );
     });
   });
 }

@@ -40,7 +40,7 @@ if readelf -d "$BUNDLE/lib/libmedia_kit_video_plugin.so" | grep -qi 'libmpv'; th
 fi
 echo "ok: plugin libmpv'ye sabit bağlı değil"
 
-python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$HERE/smoke" \
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$HERE/../smoke" \
   >"$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null' EXIT

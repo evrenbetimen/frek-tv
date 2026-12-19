@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,7 +67,11 @@ class _ShellState extends State<Shell> with WindowListener {
     final probe = state?.libmpv;
     if (state == null || probe == null || probe.available) return;
     final hint = installHintFor(readOsRelease());
-    state.trace('libmpv dialog=shown distro="${hint.distro}" hint="${hint.command}"');
+    state.trace(
+      'libmpv dialog=shown platform=${Platform.operatingSystem} '
+      'distro="${hint.distro}" hint="${hint.command}" '
+      'message="${hint.message ?? ''}"',
+    );
     showLibmpvDialog(context, probe: probe, osRelease: readOsRelease());
   }
 

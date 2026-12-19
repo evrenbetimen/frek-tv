@@ -91,25 +91,55 @@ LibmpvProbeResult probeLibmpv({
   return LibmpvProbeResult.missing(candidates);
 }
 
+/// libmpv uygulamayla birlikte geliyorsa (Windows/macOS) gösterilen açıklama.
+const bundledLibmpvMessage =
+    'libmpv uygulamayla birlikte gelir; kurulum bozulmuşsa Frek TV’yi yeniden kurun.';
+
 /// Kurulum ipucu: dağıtıma uygun paket adı ve komutu.
 class LibmpvInstallHint {
   const LibmpvInstallHint({
     required this.distro,
     required this.command,
     this.alternative,
+    this.message,
   });
 
   final String distro;
 
-  /// Kopyalanabilir kurulum komutu; bilinmeyen dağıtımda boş.
+  /// Kopyalanabilir kurulum komutu; bilinmeyen dağıtımda ve komutsuz
+  /// platformlarda boş.
   final String command;
 
   /// Aynı ipucundaki ek seçenek (ör. eski Ubuntu sürümleri).
   final String? alternative;
+
+  /// Komut yerine gösterilecek açıklama (Windows/macOS); Linux'ta `null`.
+  final String? message;
 }
 
-/// `/etc/os-release` içeriğinden dağıtıma uygun ipucu üretir.
-LibmpvInstallHint installHintFor(String? osRelease) {
+/// Platforma ve (Linux'ta) `/etc/os-release` içeriğine uygun ipucu üretir.
+///
+/// Windows ve macOS libmpv'yi kendileriyle getirdiği için buralarda komut
+/// önerilmez; yalnızca kurulumun onarılması söylenir.
+LibmpvInstallHint installHintFor(String? osRelease, {String? operatingSystem}) {
+  // `/etc/os-release` yalnızca Linux'ta vardır: içerik geldiyse platform Linux.
+  final os =
+      operatingSystem ?? (osRelease != null ? 'linux' : Platform.operatingSystem);
+  switch (os) {
+    case 'windows':
+      return const LibmpvInstallHint(
+        distro: 'Windows',
+        command: '',
+        message: bundledLibmpvMessage,
+      );
+    case 'macos':
+      return const LibmpvInstallHint(
+        distro: 'macOS',
+        command: '',
+        message: bundledLibmpvMessage,
+      );
+  }
+
   final id = osReleaseField(osRelease, 'ID').toLowerCase();
   final like = osReleaseField(osRelease, 'ID_LIKE').toLowerCase().split(RegExp(r'\s+'));
   final ids = {id, ...like}..removeWhere((value) => value.isEmpty);
@@ -147,6 +177,18 @@ LibmpvInstallHint installHintFor(String? osRelease) {
     command: '',
     alternative: 'Dağıtımınızın paket yöneticisiyle libmpv paketini kurun (mpv kütüphanesi).',
   );
+}
+
+/// `FREK_TV_LIBMPV` ile yol vermenin platforma uygun örneği.
+String libmpvOverrideExample({String? operatingSystem}) {
+  switch (operatingSystem ?? Platform.operatingSystem) {
+    case 'windows':
+      return 'set $libmpvEnvVar=C:\\yol\\libmpv-2.dll && frek-tv.exe';
+    case 'macos':
+      return '$libmpvEnvVar=/yol/Mpv.framework/Mpv frek-tv';
+    default:
+      return '$libmpvEnvVar=/yol/libmpv.so.2 frek-tv';
+  }
 }
 
 /// `KEY=value` satırlarından tek bir alanı okur (tırnaklar temizlenir).

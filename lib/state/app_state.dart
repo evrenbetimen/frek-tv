@@ -276,8 +276,6 @@ class AppState extends ChangeNotifier {
   /// Sunulmayı bekleyen güncelleme; `null` ise ileti gösterilmez.
   UpdateOffer? get updateOffer => _updateOffer;
 
-  bool get updateChecksEnabled => settings.updateChecks;
-
   /// Açılış izi yaz (yalnızca smoke koşumlarında dinleyici vardır).
   void trace(String message) => log?.call(message);
 

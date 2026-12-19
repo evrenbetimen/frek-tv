@@ -2,6 +2,39 @@
 
 Bu dosyadaki her `## [sürüm]` bölümü, aynı sürümün GitHub sürüm notları olarak kullanılır.
 
+## [2.0.2] - 2026-12-19
+
+### Eklendi
+- **Uygulama içi güncelleme denetimi.** İlk kareden sonra (ve günde en fazla bir kez) herkese
+  açık `releases/latest` ucu okunur; sürüm numaraları sayısal olarak karşılaştırılır, böylece
+  `2.0.10` sürümü `2.0.9`'dan yeni sayılır. Yeni sürüm varsa Türkçe, kapatılabilir bir kart
+  çıkar: platforma uygun paketin doğrudan indirme bağlantısı (macOS arm64/x64 DMG, Windows
+  kurulum, Linux AppImage; paket yoksa sürüm sayfası), sürüm notları ve **Bu sürümü atla**
+  düğmesi. Atlanan sürüm bir daha önerilmez; yeni bir sürüm çıkınca yeniden gösterilir.
+  Denetim *Ayarlar → Güncellemeleri denetle* ile kapatılabilir (varsayılan açık). Çevrimdışıyken
+  hiçbir şey görünmez: ağ ve HTTP hataları sessizce yutulur, kullanıcıya hata gösterilmez.
+  İletişim yalnızca herkese açık sürüm ucuna yapılır; hesap, jeton ya da kullanıcıya dair veri
+  gönderilmez.
+
+### Düzeltildi
+- **Windows'ta libmpv yüklenemediğinde Linux kurulum komutları görünüyordu.** `installHintFor`
+  işletim sistemini yalnızca `/etc/os-release` içeriğinden çıkarıyordu; Windows'ta bu dosya
+  olmadığı için ipucu Linux dalına düşüp `sudo apt install libmpv2` gibi komutlar gösteriyordu.
+  Artık platform açıkça geçiliyor: Windows ve macOS'ta kurulum komutu yerine paketin libmpv'yi
+  kendi içinde getirdiğini söyleyen onarım iletisi çıkar, Linux ipuçları yalnızca Linux'ta görünür.
+
+### Eklendi — paket duman testleri
+- Windows paketi artık CI'da gerçekten çalıştırılıyor: `smoke` iş akışı `windows-latest`
+  üzerinde `frek-tv.exe`'yi iki senaryoda başlatıp açılış izlerini doğruluyor — libmpv
+  yüklenebildiğinde (oynatıcı + video çıkışı) ve yüklenemediğinde (Türkçe ileti, oynatıcı yok).
+  Linux koşumları `ubuntu:24.04` konteynerinde `xvfb` altında aynı iki senaryoyu kapsıyor.
+
+### Bilinen sınır
+- Windows'ta `libmpv-2.dll` paketten **tamamen** silinmişse süreç, Dart tarafı hiç başlamadan
+  `0xC0000135` (eksik DLL) ile kapanır; bu durumda uygulama içi ileti gösterilemez, paketin
+  yeniden kurulması gerekir. Duman testleri bu senaryoyu bilerek kapsamaz: dosya yerinde durup
+  yüklenemediğinde ileti sorunsuz çıkar.
+
 ## [2.0.1] - 2026-12-13
 
 ### Düzeltildi

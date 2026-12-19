@@ -52,6 +52,41 @@ class MemoryStore implements KeyValueStore {
   Future<void> remove(String key) async => values.remove(key);
 }
 
+/// Güncelleme denetiminin kalıcı durumu: son denetim anı ve atlanan sürüm.
+class UpdateState {
+  const UpdateState({this.checkedAt, this.skippedVersion});
+
+  static const none = UpdateState();
+
+  final DateTime? checkedAt;
+
+  /// "Bu sürümü atla" ile geçilen sürüm (`2.0.2`); yalnızca bu sürüm susturulur.
+  final String? skippedVersion;
+
+  UpdateState copyWith({DateTime? checkedAt, String? skippedVersion}) =>
+      UpdateState(
+        checkedAt: checkedAt ?? this.checkedAt,
+        skippedVersion: skippedVersion ?? this.skippedVersion,
+      );
+
+  Map<String, dynamic> toJson() => {
+    if (checkedAt != null) 'checkedAt': checkedAt!.toUtc().toIso8601String(),
+    if (skippedVersion != null) 'skippedVersion': skippedVersion,
+  };
+
+  /// Bozuk ya da eksik alanlar sessizce yok sayılır.
+  factory UpdateState.fromJson(Map<String, dynamic> json) {
+    final raw = json['checkedAt'];
+    final skipped = json['skippedVersion'];
+    return UpdateState(
+      checkedAt: raw is String ? DateTime.tryParse(raw)?.toLocal() : null,
+      skippedVersion: skipped is String && skipped.trim().isNotEmpty
+          ? skipped.trim()
+          : null,
+    );
+  }
+}
+
 class SettingsRepository {
   SettingsRepository(this._store);
 
@@ -60,6 +95,7 @@ class SettingsRepository {
   static const settingsKey = 'frek-tv:settings:v2';
   static const favoritesKey = 'frek-tv:favorites:v2';
   static const recentKey = 'frek-tv:recent:v2';
+  static const updateKey = 'frek-tv:update:v1';
 
   Future<AppSettings> loadSettings() async {
     final raw = await _store.read(settingsKey);
@@ -83,6 +119,21 @@ class SettingsRepository {
   Future<List<String>> loadRecent() => _loadList(recentKey);
 
   Future<void> saveRecent(List<String> keys) => _saveList(recentKey, keys);
+
+  Future<UpdateState> loadUpdateState() async {
+    final raw = await _store.read(updateKey);
+    if (raw == null || raw.isEmpty) return UpdateState.none;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return UpdateState.none;
+      return UpdateState.fromJson(decoded);
+    } catch (_) {
+      return UpdateState.none;
+    }
+  }
+
+  Future<void> saveUpdateState(UpdateState state) =>
+      _store.write(updateKey, jsonEncode(state.toJson()));
 
   Future<List<String>> _loadList(String key) async {
     final raw = await _store.read(key);

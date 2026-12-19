@@ -34,6 +34,7 @@ class AppSettings {
     this.accent = Accent.violet,
     this.glass = true,
     this.motion = true,
+    this.updateChecks = true,
   });
 
   final String url;
@@ -47,6 +48,9 @@ class AppSettings {
   final Accent accent;
   final bool glass;
   final bool motion;
+
+  /// Açılışta güncelleme denetimi (günde en fazla bir kez, açık/kapalı).
+  final bool updateChecks;
 
   static const defaults = AppSettings();
 
@@ -65,6 +69,7 @@ class AppSettings {
     Accent? accent,
     bool? glass,
     bool? motion,
+    bool? updateChecks,
   }) => AppSettings(
     url: url ?? this.url,
     sourceName: sourceName ?? this.sourceName,
@@ -77,6 +82,7 @@ class AppSettings {
     accent: accent ?? this.accent,
     glass: glass ?? this.glass,
     motion: motion ?? this.motion,
+    updateChecks: updateChecks ?? this.updateChecks,
   );
 
   Map<String, dynamic> toJson() => {
@@ -91,6 +97,7 @@ class AppSettings {
     'accent': accent.name,
     'glass': glass,
     'motion': motion,
+    'updateChecks': updateChecks,
   };
 
   /// Bozuk ya da eksik alanlar varsayılana düşer; değerler güvenli aralığa çekilir.
@@ -110,6 +117,7 @@ class AppSettings {
       accent: Accent.fromId(json['accent'] is String ? json['accent'] as String : null),
       glass: _asBool(json['glass'], true),
       motion: _asBool(json['motion'], true),
+      updateChecks: _asBool(json['updateChecks'], true),
     );
   }
 

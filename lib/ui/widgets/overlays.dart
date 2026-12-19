@@ -8,20 +8,31 @@ import '../theme.dart';
 import 'surfaces.dart';
 
 class ToastLayer extends StatelessWidget {
-  const ToastLayer({super.key, required this.toasts, required this.onDismiss});
+  const ToastLayer({
+    super.key,
+    required this.toasts,
+    required this.onDismiss,
+    this.notice,
+  });
 
   final List<ToastItem> toasts;
   final void Function(int id) onDismiss;
 
+  /// Bildirimlerin üstünde duran kalıcı kart (ör. güncelleme iletisi).
+  final Widget? notice;
+
   @override
   Widget build(BuildContext context) {
-    if (toasts.isEmpty) return const SizedBox.shrink();
+    final card = notice;
+    if (toasts.isEmpty && card == null) return const SizedBox.shrink();
     return Positioned(
       right: 22,
       bottom: Tv.statusBarHeight + 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (card != null)
+            Padding(padding: const EdgeInsets.only(top: 8), child: card),
           for (final toast in toasts)
             Padding(
               padding: const EdgeInsets.only(top: 8),

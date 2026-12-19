@@ -17,6 +17,7 @@ import 'platform/libmpv_probe.dart';
 import 'platform/window_service.dart';
 import 'state/app_state.dart';
 import 'state/playback_controller.dart';
+import 'state/update_watch.dart';
 
 /// Paket doğrulama koşumlarında liste adresini değiştirmek için.
 const playlistUrlEnvVar = 'FREK_TV_PLAYLIST_URL';
@@ -77,6 +78,8 @@ Future<void> main() async {
     libmpv: libmpv,
     log: stdoutDiagnostics,
     playlistUrlOverride: Platform.environment[playlistUrlEnvVar],
+    // Herkese açık sürüm ucunu günde en fazla bir kez okur.
+    updates: UpdateWatch(repository: settingsRepository),
   );
 
   runApp(FrekTvApp(state: state));

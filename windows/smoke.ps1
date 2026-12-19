@@ -5,7 +5,7 @@
 # (linux/smoke.sh) Windows karşılığıdır.
 #
 #   .\windows\smoke.ps1 -Bundle build\windows\x64\runner\Release -Expect ready
-#   .\windows\smoke.ps1 -Bundle <paket> -Expect missing   # libmpv-2.dll yok
+#   .\windows\smoke.ps1 -Bundle <paket> -Expect missing   # libmpv yüklenemiyor
 #
 # Çıkış kodu 0 ise paket bu ortamda gerçekten çalışıyor demektir.
 param(
@@ -61,18 +61,17 @@ if (-not (Test-Path $Exe)) { Fail "$Bundle içinde frek-tv.exe bulunamadı" }
 $ExeDir = Split-Path -Parent $Exe
 Write-Host "paket: $Exe"
 
-# libmpv yok senaryosu: paketle gelen dll'i yerinden al; uygulama çökmemeli,
-# Türkçe iletiyi göstermeli ve oynatıcıyı hiç kurmamalı.
+# Windows'ta libmpv, media_kit_video eklentisinin içe aktardığı bir bağımlılık
+# (libmpv.dll.a): dll hiç yoksa süreç Dart kodu çalışmadan STATUS_DLL_NOT_FOUND
+# (0xC0000135) ile kapanır. Bu yüzden "libmpv yok" senaryosu, kullanıcının
+# gerçekten karşılaşabileceği yol olan "dll yerinde ama yüklenemiyor" durumunu
+# FREK_TV_LIBMPV ile kurar; dll'in tamamen yokluğu ayrıca aşağıda doğrulanır.
 $MpvDlls = @(Get-ChildItem -Path $ExeDir -Filter '*mpv*.dll' -ErrorAction SilentlyContinue)
+if ($MpvDlls.Count -eq 0) { Fail "pakette mpv dll yok; oynatıcı kurulamaz" }
+Write-Host "ok: pakette mpv dll var ($($MpvDlls.Name -join ', '))"
 if ($Expect -eq 'missing') {
-  if ($MpvDlls.Count -eq 0) { Fail "pakette mpv dll yok; 'eksik libmpv' senaryosu doğrulanamaz" }
-  foreach ($dll in $MpvDlls) { Rename-Item -Path $dll.FullName -NewName "$($dll.Name).bak" }
-  $Left = @(Get-ChildItem -Path $ExeDir -Filter '*mpv*.dll' -ErrorAction SilentlyContinue)
-  if ($Left.Count -ne 0) { Fail "mpv dll kaldırılamadı: $($Left.Name -join ', ')" }
-  Write-Host "ok: mpv dll paketten çıkarıldı ($($MpvDlls.Count) dosya)"
-} else {
-  if ($MpvDlls.Count -eq 0) { Fail "pakette mpv dll yok; oynatıcı kurulamaz" }
-  Write-Host "ok: pakette mpv dll var ($($MpvDlls.Name -join ', '))"
+  $env:FREK_TV_LIBMPV = Join-Path $ExeDir 'libmpv-yok.dll'
+  Write-Host "ok: FREK_TV_LIBMPV geçersiz yola ayarlandı ($env:FREK_TV_LIBMPV)"
 }
 
 # Örnek listeyi sun: uygulama gerçek bir M3U dosyasını indirip ayrıştırsın.
@@ -147,7 +146,7 @@ if ($Log -match 'error while loading shared libraries|Segmentation fault|Unhandl
 }
 
 if ($Expect -eq 'missing') {
-  if ($Log -notmatch '\[frek-tv\] boot platform=windows libmpv=missing') { Fail "libmpv eksikliği algılanmadı" }
+  if ($Log -notmatch '\[frek-tv\] boot platform=windows libmpv=missing attempts=') { Fail "libmpv eksikliği algılanmadı" }
   if ($Log -notmatch '\[frek-tv\] player engine=none reason=libmpv-missing') { Fail "oynatıcı kapatılmadı" }
   if ($Log -notmatch '\[frek-tv\] libmpv dialog=shown') { Fail "libmpv iletisi gösterilmedi" }
   if ($Log -match '\[frek-tv\] player open=') { Fail "libmpv yokken oynatıcı açılmaya çalışıldı" }
@@ -158,6 +157,33 @@ if ($Expect -eq 'missing') {
   if ($Log -match 'dialog=shown') { Fail "libmpv varken eksiklik iletisi gösterildi" }
   if ($Log -notmatch '\[frek-tv\] player open=') { Fail "video çıkışı kurulamadı (libmpv render bağlamı açılmadı)" }
   Write-Host "ok: libmpv ile oynatıcı ve video çıkışı kuruldu, kütüphane yüklendi"
+}
+
+if ($Expect -eq 'missing') {
+  # Belgelenmiş sınır: dll tamamen yokken uygulama hiç açılmaz. Davranış
+  # sessizce değişmesin diye burada açıkça doğrulanır.
+  $AbsentOut = Join-Path $RawLog 'app-absent.out.log'
+  $AbsentErr = Join-Path $RawLog 'app-absent.err.log'
+  $AbsentDiag = Join-Path $RawLog 'app-absent.diag.log'
+  $MpvDll = $MpvDlls[0].FullName
+  Rename-Item -Path $MpvDll -NewName "$(Split-Path -Leaf $MpvDll).bak"
+  $env:FREK_TV_LOG_FILE = $AbsentDiag
+  Remove-Item Env:\FREK_TV_LIBMPV -ErrorAction SilentlyContinue
+  try {
+    $Absent = Start-Process -FilePath $Exe -WorkingDirectory $ExeDir -PassThru `
+      -RedirectStandardOutput $AbsentOut -RedirectStandardError $AbsentErr
+    $Exited = $Absent.WaitForExit(15000)
+    if (-not $Exited) {
+      Stop-Process -Id $Absent.Id -Force -ErrorAction SilentlyContinue
+      Write-Host "::warning::libmpv-2.dll yokken süreç ayakta kaldı; eklenti artık dll'i yükleme anında içe aktarmıyor olabilir — betik güncellenmeli"
+    } elseif ($Absent.ExitCode -eq -1073741515) {
+      Write-Host "ok: libmpv-2.dll yokken süreç beklendiği gibi başlamadı (STATUS_DLL_NOT_FOUND)"
+    } else {
+      Write-Host "::warning::libmpv-2.dll yokken beklenmeyen çıkış kodu: $($Absent.ExitCode)"
+    }
+  } finally {
+    Rename-Item -Path "$MpvDll.bak" -NewName (Split-Path -Leaf $MpvDll) -ErrorAction SilentlyContinue
+  }
 }
 
 Write-Host "PASS: $Expect"

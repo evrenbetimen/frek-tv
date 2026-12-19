@@ -188,8 +188,11 @@ adı şart değil, sıradaki adlardan hangisi varsa o kullanılır.
   `FREK_TV_LIBMPV=/yol/libmpv.so.2 ./Frek-TV-2.0.1-x86_64.AppImage`
 - Liste adresini geçici olarak değiştirmek için: `FREK_TV_PLAYLIST_URL=https://ornek/liste.m3u`
 
-Her PR'da `smoke-linux` iş akışı paketi temiz bir `ubuntu:24.04` konteynerinde, hem libmpv
-kuruluyken hem de kurulu değilken başlatır ve açılış izlerini doğrular.
+Her PR'da `smoke` iş akışı derlenmiş paketi çalıştırır: Linux'ta temiz bir `ubuntu:24.04`
+konteynerinde (`xvfb`), Windows'ta barındırılan bir Windows masaüstünde. İki platformda da
+libmpv kuruluyken (oynatıcı + video çıkışı) ve kurulu değilken (Türkçe ileti, oynatıcı yok)
+açılış izleri doğrulanır, sürecin ayakta kaldığı kontrol edilir. Windows koşumları
+`windows/smoke.ps1` betiğini kullanır; düşen bir koşumun çıktısı artefakt olarak yüklenir.
 
 ## Sorun giderme
 

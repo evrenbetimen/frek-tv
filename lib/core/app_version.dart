@@ -5,7 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 /// `pubspec.yaml` sürümüyle aynı tutulur; yalnızca `PackageInfo` okunamadığında
 /// (headless koşumlar, eklentisiz testler) kullanılır.
-const fallbackAppVersion = '2.0.1';
+const fallbackAppVersion = '2.0.2';
 
 Future<String> readAppVersion() async {
   try {

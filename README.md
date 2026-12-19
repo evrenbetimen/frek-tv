@@ -25,15 +25,16 @@ sistemdeki libmpv kullanılır, bkz. [Linux'ta libmpv](#linuxta-libmpv)).
 
 ## İndir
 
-**Yayındaki sürüm v2.0.1'dir.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
-sayfasından indirin:
+**Yayındaki sürüm v2.0.2'dir.** Paketleri **[Releases](https://github.com/evrenbetimen/frek-tv/releases/latest)**
+sayfasından indirin (dosya adları `v2.0.2` etiketiyle yayınlanır; etiket yayınlanana kadar
+sayfada v2.0.1 paketleri görünür):
 
 | Platform | Dosya | Not |
 | --- | --- | --- |
-| macOS (Apple Silicon) | `Frek-TV-2.0.1-arm64.dmg` | M1/M2/M3/M4 |
-| macOS (Intel) | `Frek-TV-2.0.1-x64.dmg` | x64 |
-| Windows 10/11 | `Frek-TV-setup-2.0.1.exe` | Kurulum sihirbazı, Türkçe kısayollar |
-| Linux | `Frek-TV-2.0.1-x86_64.AppImage` | `chmod +x` ile çalıştırın; libmpv'yi çalışma anında arar (aşağıya bakın) |
+| macOS (Apple Silicon) | `Frek-TV-2.0.2-arm64.dmg` | M1/M2/M3/M4 |
+| macOS (Intel) | `Frek-TV-2.0.2-x64.dmg` | x64 |
+| Windows 10/11 | `Frek-TV-setup-2.0.2.exe` | Kurulum sihirbazı, Türkçe kısayollar |
+| Linux | `Frek-TV-2.0.2-x86_64.AppImage` | `chmod +x` ile çalıştırın; libmpv'yi çalışma anında arar (aşağıya bakın) |
 
 > **İmza hakkında:** Paketler Apple/Microsoft geliştirici sertifikasıyla imzalı değildir.
 > **macOS**'ta ilk açılışta uygulamaya sağ tıklayıp *Aç* deyin ya da
@@ -63,6 +64,10 @@ sayfasından indirin:
 - 5 vurgu rengi (mor, camgöbeği, limon, kehribar, gül — varsayılan marka moru), cam (blur) efekti,
   animasyonları kapatma.
 - Ses seviyesi ve sessiz durumunu hatırlama; tüm ayarlar kalıcı.
+- Sürüm güncellemeleri günde en fazla bir kez denetlenir; yeni sürüm çıkınca platformunuza uygun
+  paket bağlantısını gösteren Türkçe, kapatılabilir bir kart çıkar ve *Bu sürümü atla* ile o sürüm
+  susturulabilir. Denetim *Ayarlar → Güncellemeleri denetle* ile tümüyle kapatılabilir; yalnızca
+  herkese açık GitHub sürüm ucunu okur, kullanıcıya dair hiçbir veri göndermez.
 
 ### Klavye kısayolları
 
@@ -187,7 +192,7 @@ kendi içinde getirir; buralarda ileti yalnızca kütüphane yüklenemediğinde 
 kurulum komutu yerine onarım önerir.
 
 - Kütüphane alışılmadık bir yerdeyse (örneğin kendi derlediğiniz LGPL libmpv):
-  `FREK_TV_LIBMPV=/yol/libmpv.so.2 ./Frek-TV-2.0.1-x86_64.AppImage`
+  `FREK_TV_LIBMPV=/yol/libmpv.so.2 ./Frek-TV-2.0.2-x86_64.AppImage`
 - Liste adresini geçici olarak değiştirmek için: `FREK_TV_PLAYLIST_URL=https://ornek/liste.m3u`
 
 Her PR'da `smoke` iş akışı derlenmiş paketi çalıştırır: Linux'ta temiz bir `ubuntu:24.04`
@@ -209,7 +214,9 @@ açılış izleri doğrulanır, sürecin ayakta kaldığı kontrol edilir. Windo
 
 ## Güvenlik ve gizlilik
 
-- Uygulama telemetri göndermez; yalnızca seçtiğiniz M3U adresi ve yayın sunucularıyla konuşur.
+- Uygulama telemetri göndermez; yalnızca seçtiğiniz M3U adresi, yayın sunucuları ve günde en
+  fazla bir kez olmak üzere herkese açık GitHub sürüm ucuyla konuşur (güncelleme denetimi
+  kapatıldığında bu istek de yapılmaz).
 - Kanal listesinden gelen tüm metinler doğrudan Flutter bileşenlerine verilir; HTML yorumlanmaz.
 - Harici bağlantılar sistem tarayıcısında açılır.
 

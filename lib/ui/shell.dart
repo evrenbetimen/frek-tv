@@ -22,6 +22,7 @@ import 'theme.dart';
 import 'widgets/libmpv_dialog.dart';
 import 'widgets/overlays.dart';
 import 'widgets/surfaces.dart';
+import 'widgets/update_notice.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key, this.clock});
@@ -47,7 +48,15 @@ class _ShellState extends State<Shell> with WindowListener {
         if (mounted) setState(() => _now = DateTime.now());
       });
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _announceMissingLibmpv());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterFirstFrame());
+  }
+
+  /// İlk kare çizildikten sonra: açılışı bekletmeden eksik kütüphaneyi duyur ve
+  /// güncelleme denetimini başlat.
+  void _afterFirstFrame() {
+    _announceMissingLibmpv();
+    final state = readState();
+    if (state != null) unawaited(state.checkForUpdate());
   }
 
   /// libmpv yoksa çökmeden, açıklayıcı Türkçe iletiyi göster.
@@ -129,7 +138,11 @@ class _ShellState extends State<Shell> with WindowListener {
                     ],
                   ),
                   PlayerLayer(state: state),
-                  ToastLayer(toasts: state.toasts, onDismiss: state.dismissToast),
+                  ToastLayer(
+                    toasts: state.toasts,
+                    onDismiss: state.dismissToast,
+                    notice: _updateNotice(state),
+                  ),
                   BootCurtain(
                     progress: state.bootProgress,
                     message: state.bootMessage,
@@ -141,6 +154,18 @@ class _ShellState extends State<Shell> with WindowListener {
           ),
         ),
       ),
+    );
+  }
+
+  /// Yeni sürüm varsa bildirim alanında kapatılabilir kart gösterilir.
+  Widget? _updateNotice(AppState state) {
+    final offer = state.updateOffer;
+    if (offer == null) return null;
+    return UpdateNotice(
+      offer: offer,
+      onDownload: state.openUpdateDownload,
+      onSkip: state.skipUpdateOffer,
+      onDismiss: state.dismissUpdateOffer,
     );
   }
 

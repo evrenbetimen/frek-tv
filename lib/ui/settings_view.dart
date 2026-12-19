@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import '../core/app_version.dart';
 
 import '../core/settings.dart';
 import '../state/app_state.dart';
@@ -24,7 +24,7 @@ class SettingsView extends StatefulWidget {
 class _SettingsViewState extends State<SettingsView> {
   late final TextEditingController _url;
   final FocusNode _urlFocus = FocusNode(debugLabel: 'frek-tv-url');
-  String _version = '2.0.1';
+  String _version = fallbackAppVersion;
   String? _cacheHint;
 
   @override
@@ -36,13 +36,9 @@ class _SettingsViewState extends State<SettingsView> {
   }
 
   Future<void> _loadVersion() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      if (!mounted) return;
-      setState(() => _version = info.version);
-    } catch (_) {
-      // Sürüm bilgisi alınamazsa derleme zamanı sürümü gösterilir.
-    }
+    final version = await readAppVersion();
+    if (!mounted) return;
+    setState(() => _version = version);
   }
 
   void _onUrlFocus() {
@@ -329,7 +325,25 @@ class _SettingsViewState extends State<SettingsView> {
         _AboutLine('Platform', platform),
         _AboutLine('Önbellek', state.repository.cacheFile.path),
         _AboutLine('Kaynak', state.libraryMeta.source.isEmpty ? defaultPlaylistUrl : state.libraryMeta.source),
-        const SizedBox(height: 6),
+        const SizedBox(height: 14),
+        _ToggleRow(
+          label: 'Güncellemeleri denetle',
+          value: state.settings.updateChecks,
+          onChanged: (value) => state.updateSettings(
+            state.settings.copyWith(updateChecks: value),
+          ),
+        ),
+        const Text(
+          'Açılışta günde en fazla bir kez, herkese açık GitHub sürümlerine bakılır; '
+          'hiçbir veri gönderilmez.',
+          style: TextStyle(
+            fontFamily: Tv.bodyFont,
+            fontSize: 11,
+            height: 1.45,
+            color: Tv.textFaint,
+          ),
+        ),
+        const SizedBox(height: 14),
         const Text(
           'Kod MIT lisanslıdır. Kanal listesi iptv-org/iptv projesinden alınır (CC0). '
           'Frek TV herhangi bir yayın barındırmaz; yayın hakları ilgili yayıncılara aittir.',

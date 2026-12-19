@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/catalog.dart';
 import '../core/channels.dart';
@@ -14,11 +15,13 @@ import '../core/models.dart';
 import '../core/playlist_repository.dart';
 import '../core/text.dart';
 import '../core/settings.dart';
+import '../core/update_check.dart';
 import '../data/persistence.dart';
 import '../platform/diagnostics.dart';
 import '../platform/libmpv_probe.dart';
 import '../platform/window_service.dart';
 import 'playback_controller.dart';
+import 'update_watch.dart';
 
 enum AppView { home, library, settings }
 
@@ -55,6 +58,8 @@ class AppState extends ChangeNotifier {
     this.libmpv,
     this.log,
     this.playlistUrlOverride,
+    this.updates,
+    this.openUrl,
   }) : windows = windows ?? NoopWindowService() {
     player.onChannelOpened = _onChannelOpened;
     player.onNotice = (message) => toast(ToastKind.warn, message);
@@ -73,6 +78,12 @@ class AppState extends ChangeNotifier {
 
   /// Yalnızca paket doğrulama koşumları için liste adresi (ayarları ezmez).
   final String? playlistUrlOverride;
+
+  /// Güncelleme denetimi; `null` ise denetim yapılmaz (testler).
+  final UpdateWatch? updates;
+
+  /// Bağlantı açma; testlerde eklenti gerektirmemesi için değiştirilebilir.
+  final Future<bool> Function(Uri url)? openUrl;
 
   final FocusNode searchFocus = FocusNode(debugLabel: 'frek-tv-search');
 
@@ -107,6 +118,7 @@ class AppState extends ChangeNotifier {
   int _toastSeed = 0;
   Timer? _volumeSaveTimer;
   final List<ToastItem> _toasts = [];
+  UpdateOffer? _updateOffer;
 
   // --------------------------------------------------------------- getters
 
@@ -260,6 +272,11 @@ class AppState extends ChangeNotifier {
   bool get libmpvMissing => libmpv != null && !libmpv!.available;
 
   bool get playerAvailable => player.available;
+
+  /// Sunulmayı bekleyen güncelleme; `null` ise ileti gösterilmez.
+  UpdateOffer? get updateOffer => _updateOffer;
+
+  bool get updateChecksEnabled => settings.updateChecks;
 
   /// Açılış izi yaz (yalnızca smoke koşumlarında dinleyici vardır).
   void trace(String message) => log?.call(message);
@@ -648,14 +665,71 @@ class AppState extends ChangeNotifier {
     if (_compactWindow) await windows.startDragging();
   }
 
+  // ------------------------------------------------------------ güncelleme
+
+  /// İlk kareden sonra bir kez çağrılır; hiçbir hata açılışı etkilemez.
+  Future<void> checkForUpdate() async {
+    final watch = updates;
+    if (watch == null || _updateOffer != null) return;
+    try {
+      final offer = await watch.check(enabled: settings.updateChecks);
+      if (offer == null || _disposed) return;
+      _updateOffer = offer;
+      trace('update offer=${offer.version} asset=${offer.assetName ?? 'page'}');
+      _notify();
+    } catch (_) {
+      // Çevrimdışı ya da beklenmeyen yanıt: sessizce vazgeç.
+    }
+  }
+
+  void dismissUpdateOffer() {
+    if (_updateOffer == null) return;
+    _updateOffer = null;
+    _notify();
+  }
+
+  /// "Bu sürümü atla": sürüm kalıcı olarak susturulur.
+  Future<void> skipUpdateOffer() async {
+    final offer = _updateOffer;
+    if (offer == null) return;
+    _updateOffer = null;
+    _notify();
+    try {
+      await updates?.skip(offer.version);
+    } catch (_) {
+      // Yazılamazsa ileti yine kapandı; sonraki açılışta yeniden sorulur.
+    }
+  }
+
+  /// Platforma uygun paketi (yoksa sürüm sayfasını) tarayıcıda açar.
+  Future<void> openUpdateDownload() async {
+    final offer = _updateOffer;
+    if (offer == null) return;
+    final uri = Uri.tryParse(offer.downloadUrl);
+    if (uri == null) return;
+    var opened = false;
+    try {
+      opened = await (openUrl ?? _launchExternal)(uri);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) toast(ToastKind.warn, 'İndirme bağlantısı açılamadı');
+  }
+
+  static Future<bool> _launchExternal(Uri url) =>
+      launchUrl(url, mode: LaunchMode.externalApplication);
+
   // --------------------------------------------------------------- ayarlar
 
   Future<void> updateSettings(AppSettings next) async {
+    final wasEnabled = settings.updateChecks;
     settings = next;
     player.autoNext = next.autoNext;
     player.bufferSeconds = next.bufferSeconds;
     _notify();
     await _persistSettings();
+    // Kullanıcı denetimi yeniden açtıysa hemen bir kez bakılır.
+    if (!wasEnabled && next.updateChecks) unawaited(checkForUpdate());
   }
 
   void setVolume(double value) {
